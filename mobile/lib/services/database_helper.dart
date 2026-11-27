@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,7 +7,6 @@ import 'package:sqflite/sqflite.dart';
 import '../models/local_category.dart';
 import '../utils/wechat_amount_utils.dart';
 import 'log_service.dart';
-import 'telemetry_service.dart';
 
 class DatabaseHelper {
   static const int currentDatabaseVersion = 6;
@@ -70,11 +68,6 @@ class DatabaseHelper {
     } catch (e, stackTrace) {
       _log.error('DatabaseHelper',
           'Error initializing local database sure_offline.db: ${e.runtimeType}');
-      unawaited(TelemetryService.instance.captureHandledException(
-        e,
-        stackTrace,
-        operation: 'database.open',
-      ));
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: e,
@@ -130,11 +123,6 @@ class DatabaseHelper {
         'DatabaseHelper',
         'Error opening database file "$filePath": ${e.runtimeType}',
       );
-      unawaited(TelemetryService.instance.captureHandledException(
-        e,
-        stackTrace,
-        operation: 'database.initialize',
-      ));
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: e,
@@ -243,11 +231,6 @@ class DatabaseHelper {
         'DatabaseHelper',
         'Error creating local database schema: ${e.runtimeType}',
       );
-      unawaited(TelemetryService.instance.captureHandledException(
-        e,
-        stackTrace,
-        operation: 'database.create_schema',
-      ));
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: e,

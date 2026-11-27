@@ -23,10 +23,8 @@ import 'services/api_config.dart';
 import 'services/connectivity_service.dart';
 import 'services/log_service.dart';
 import 'services/preferences_service.dart';
-import 'services/telemetry_service.dart';
 import 'theme/sure_theme.dart';
 import 'l10n/app_localizations.dart';
-import 'package:upgrader/upgrader.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +40,6 @@ void main() async {
   // only `••••` reads that as a bug); server mode keeps the fail-closed
   // default of masked when the preference cannot be read.
   final localOnlyMode = await _readLocalOnlyMode();
-  final serverModeSelected = await _readServerModeSelected();
   bool moneyHidden = !localOnlyMode;
   try {
     moneyHidden = await PreferencesService.instance.getMoneyHidden();
@@ -53,21 +50,12 @@ void main() async {
     );
   }
 
-  final enableTelemetry = !localOnlyMode && serverModeSelected;
-  final app = SureApp(
-    moneyHidden: moneyHidden,
-    localOnlyMode: localOnlyMode,
-    enableTelemetry: enableTelemetry,
+  runApp(
+    SureApp(
+      moneyHidden: moneyHidden,
+      localOnlyMode: localOnlyMode,
+    ),
   );
-  if (!enableTelemetry) {
-    // Zero-telemetry red line: neither local-only mode nor unconfigured first
-    // launch initializes the reporter, so no telemetry payload can leave the
-    // device before an explicit server-mode opt-in.
-    runApp(app);
-    return;
-  }
-
-  await TelemetryService.instance.initialize(appRunner: () => runApp(app));
 }
 
 Future<bool> _readLocalOnlyMode() async {
@@ -82,18 +70,6 @@ Future<bool> _readLocalOnlyMode() async {
   }
 }
 
-Future<bool> _readServerModeSelected() async {
-  try {
-    return await PreferencesService.instance.getServerModeSelected();
-  } catch (e) {
-    LogService.instance.warning(
-      'App',
-      'Failed to read server-mode flag at startup with ${e.runtimeType}',
-    );
-    return false;
-  }
-}
-
 class SureApp extends StatelessWidget {
   // Fail-closed default (masked) for the no-argument path; main() always passes
   // the persisted value explicitly.
@@ -101,7 +77,6 @@ class SureApp extends StatelessWidget {
     super.key,
     this.moneyHidden = true,
     this.localOnlyMode = false,
-    this.enableTelemetry = false,
   });
 
   /// The persisted "hide amounts" state, read before `runApp` (see `main`).
@@ -109,9 +84,6 @@ class SureApp extends StatelessWidget {
 
   /// Whether the app runs the offline ledger (no server, no auth, no telemetry).
   final bool localOnlyMode;
-
-  /// Whether optional server-mode telemetry observers may be attached.
-  final bool enableTelemetry;
 
   @override
   Widget build(BuildContext context) {
@@ -169,9 +141,6 @@ class SureApp extends StatelessWidget {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           debugShowCheckedModeBanner: false,
-          navigatorObservers: enableTelemetry
-              ? TelemetryService.instance.navigatorObservers
-              : const [],
           theme: SureTheme.light,
           darkTheme: SureTheme.dark,
           themeMode: themeProvider.themeMode,
@@ -191,7 +160,7 @@ class AppWrapper extends StatefulWidget {
   const AppWrapper({super.key, this.localOnlyMode = false});
 
   /// When true the wrapper renders the offline ledger and never touches the
-  /// network: no server probe, no auth refresh, no `UpgradeAlert`.
+  /// network: no server probe, no auth refresh, no store update checks.
   final bool localOnlyMode;
 
   @override
@@ -218,16 +187,6 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   bool _serverModeSelected = false;
   bool _deepLinksInitialized = false;
   StreamSubscription<Uri>? _linkSubscription;
-
-  /// Created lazily: in local-only mode it is never constructed, so the update
-  /// checker cannot reach the store from a zero-network build.
-  Upgrader? _upgrader;
-
-  Upgrader get upgrader => _upgrader ??= Upgrader(
-        durationUntilAlertAgain: const Duration(days: 7),
-        countryCode: 'us',
-        messages: _SureUpgraderMessages(),
-      );
 
   @override
   void initState() {
@@ -280,51 +239,29 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
     // Handle deep link that launched the app (cold start)
     appLinks.getInitialLink().then((uri) {
       if (uri != null) {
-        TelemetryService.instance.addBreadcrumb(
-          'deep_links',
-          'initial_link_received',
-          data: {'recognized': _isSsoCallback(uri)},
-        );
         _handleDeepLink(uri);
       }
-    }).catchError((e, stackTrace) {
+    }).catchError((e) {
       LogService.instance.error(
         'DeepLinks',
         'Initial link failed with ${e.runtimeType}',
       );
-      unawaited(TelemetryService.instance.captureHandledException(
-        e,
-        stackTrace,
-        operation: 'deep_links.initial_link',
-      ));
     });
 
     // Listen for deep links while app is running
     _linkSubscription = appLinks.uriLinkStream.listen(
       (uri) => _handleDeepLink(uri),
-      onError: (e, stackTrace) {
+      onError: (e) {
         LogService.instance.error(
           'DeepLinks',
           'Link stream failed with ${e.runtimeType}',
         );
-        unawaited(TelemetryService.instance.captureHandledException(
-          e,
-          stackTrace,
-          operation: 'deep_links.stream',
-        ));
       },
     );
   }
 
   void _handleDeepLink(Uri uri) {
-    final isSsoCallback = _isSsoCallback(uri);
-    TelemetryService.instance.addBreadcrumb(
-      'deep_links',
-      'link_received',
-      data: {'recognized': isSsoCallback},
-    );
-
-    if (isSsoCallback) {
+    if (_isSsoCallback(uri)) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       authProvider.handleSsoCallback(uri);
     }
@@ -379,16 +316,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
       }
       return;
     }
-    final hasUrl = await TelemetryService.instance.traceAsync(
-      'app.backend_config_check',
-      'Backend configuration check',
-      ApiConfig.initialize,
-    );
-    TelemetryService.instance.addBreadcrumb(
-      'app',
-      'backend_config_checked',
-      data: {'configured': hasUrl},
-    );
+    final hasUrl = await ApiConfig.initialize();
     if (mounted) {
       setState(() {
         _hasBackendUrl = hasUrl;
@@ -463,11 +391,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
         if (authProvider.isAuthenticated) {
           return Stack(
             children: [
-              UpgradeAlert(
-                upgrader: upgrader,
-                showIgnore: false,
-                child: const MainNavigationScreen(),
-              ),
+              const MainNavigationScreen(),
               if (_isLocked)
                 BiometricLockScreen(
                   onUnlocked: _onUnlocked,
@@ -492,24 +416,4 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
       },
     );
   }
-}
-
-class _SureUpgraderMessages extends UpgraderMessages {
-  @override
-  String get title => 'Update available';
-
-  @override
-  String get body =>
-      '{{appName}} {{currentAppStoreVersion}} is now available — '
-      'you have {{currentInstalledVersion}}.\n\n'
-      "What's new? Check the store for release notes.";
-
-  @override
-  String get buttonTitleUpdate => 'Update now';
-
-  @override
-  String get buttonTitleLater => 'Later';
-
-  @override
-  String get releaseNotes => '';
 }

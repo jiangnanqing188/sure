@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
-import 'package:upgrader/upgrader.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../providers/auth_provider.dart';
 import '../providers/categories_provider.dart';
@@ -45,12 +44,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _biometricEnabled = false;
   bool _isTogglingBiometric = false;
   List<CustomProxyHeader> _customHeaders = [];
-  bool _isCheckingForUpdate = false;
-  late final Upgrader _manualUpgrader;
-
-  /// Local-only builds must never call the store, so the update entry is hidden
-  /// there even if this screen is reached from a deep link.
-  bool _localOnlyMode = false;
 
   String _displayInitial(String? displayName) {
     final trimmed = displayName?.trim() ?? '';
@@ -64,86 +57,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _loadAppVersion();
     _loadBiometricState();
     _loadCustomHeaders();
-    _manualUpgrader = Upgrader(
-      durationUntilAlertAgain: Duration.zero,
-      countryCode: 'us',
-    );
-  }
-
-  Future<void> _checkForUpdate() async {
-    if (_isCheckingForUpdate) return;
-    setState(() => _isCheckingForUpdate = true);
-    try {
-      await _manualUpgrader.initialize();
-      if (!mounted) {
-        _manualUpgrader.dispose();
-        return;
-      }
-      await _manualUpgrader.updateVersionInfo();
-      if (!mounted) return;
-
-      final available = _manualUpgrader.isUpdateAvailable();
-      final storeVersion = _manualUpgrader.versionInfo?.appStoreVersion?.toString();
-      final storeUrl = _manualUpgrader.versionInfo?.appStoreListingURL;
-
-      if (available) {
-        await _showUpdateDialog(
-          storeVersion ??
-              AppLocalizations.of(context).settingsUpdateNewerVersionFallback,
-          storeUrl,
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).settingsNoUpdateAvailable)),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).settingsUpdateError)),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isCheckingForUpdate = false);
-    }
-  }
-
-  Future<void> _showUpdateDialog(String version, String? storeUrl) async {
-    final launch = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.of(ctx).settingsUpdateAvailableTitle),
-        content: Text(AppLocalizations.of(ctx).settingsUpdateAvailableContent(version)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(AppLocalizations.of(ctx).commonCancel),
-          ),
-          TextButton(
-            onPressed: storeUrl == null ? null : () => Navigator.pop(ctx, true),
-            child: Text(AppLocalizations.of(ctx).settingsUpdateNow),
-          ),
-        ],
-      ),
-    );
-
-    if (launch == true && storeUrl != null && mounted) {
-      final uri = Uri.tryParse(storeUrl);
-      final opened = uri != null
-          ? await launchUrl(uri, mode: LaunchMode.externalApplication)
-          : false;
-      if (!opened && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).settingsUpdateOpenStoreError)),
-        );
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _manualUpgrader.dispose();
-    super.dispose();
   }
 
   Future<void> _loadBiometricState() async {
@@ -196,11 +109,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadPreferences() async {
     final groupByType = await PreferencesService.instance.getGroupByType();
-    final localOnlyMode = await PreferencesService.instance.getLocalOnlyMode();
     if (mounted) {
       setState(() {
         _groupByType = groupByType;
-        _localOnlyMode = localOnlyMode;
       });
     }
   }
@@ -619,21 +530,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
-
-          if (!_localOnlyMode)
-            ListTile(
-              leading: const Icon(Icons.system_update_outlined),
-              title: Text(l.settingsCheckForUpdates),
-              subtitle: Text(l.settingsCheckForUpdatesSubtitle),
-              trailing: _isCheckingForUpdate
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.chevron_right),
-              onTap: _isCheckingForUpdate ? null : _checkForUpdate,
-            ),
 
           ListTile(
             leading: const Icon(Icons.chat_bubble_outline),

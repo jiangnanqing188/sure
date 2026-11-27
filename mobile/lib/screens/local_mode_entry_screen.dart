@@ -14,7 +14,7 @@ import '../widgets/sure_logo.dart';
 ///
 /// Replaces the forced `BackendConfigScreen` block for users who have no
 /// server: the recommended card enters the offline ledger (SQLite only, no
-/// network calls, no `UpgradeAlert`), while the secondary card keeps the
+/// network calls, no store update checks), while the secondary card keeps the
 /// original "configure a server and sign in" path.
 class LocalModeEntryScreen extends StatefulWidget {
   const LocalModeEntryScreen({
