@@ -11,7 +11,7 @@ import 'log_service.dart';
 import 'telemetry_service.dart';
 
 class DatabaseHelper {
-  static const int currentDatabaseVersion = 5;
+  static const int currentDatabaseVersion = 6;
   static const String defaultWechatAccountId = 'local_wechat_wallet';
   static const String defaultWechatAccountName = '微信零钱';
 
@@ -216,7 +216,9 @@ class DatabaseHelper {
           classify_source TEXT,
           is_refund INTEGER NOT NULL DEFAULT 0,
           refund_ref_id TEXT,
-          is_internal_transfer INTEGER NOT NULL DEFAULT 0
+          is_internal_transfer INTEGER NOT NULL DEFAULT 0,
+          reconciled_ref_id TEXT,
+          reconciled_reason TEXT
         )
       ''');
 
@@ -234,6 +236,7 @@ class DatabaseHelper {
       ''');
 
       await _createV5AuxiliaryTablesAndIndexes(db);
+      await _createV6Indexes(db);
       await _seedV5Defaults(db);
     } catch (e, stackTrace) {
       _log.error(
@@ -384,6 +387,30 @@ class DatabaseHelper {
       await _createV5AuxiliaryTablesAndIndexes(db);
       await _seedV5Defaults(db);
     }
+    if (oldVersion < 6) {
+      final columns = await db.rawQuery('PRAGMA table_info(transactions)');
+      final columnNames = columns.map((c) => c['name'] as String).toSet();
+      const addedV6 = <String, String>{
+        'reconciled_ref_id': 'TEXT',
+        'reconciled_reason': 'TEXT',
+      };
+      for (final column in addedV6.entries) {
+        if (!columnNames.contains(column.key)) {
+          await db.execute(
+            'ALTER TABLE transactions ADD COLUMN ${column.key} ${column.value}',
+          );
+        }
+      }
+      await _createV6Indexes(db);
+    }
+  }
+
+  Future<void> _createV6Indexes(Database db) async {
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_transactions_reconciled_ref_id
+      ON transactions(reconciled_ref_id)
+      WHERE reconciled_ref_id IS NOT NULL
+    ''');
   }
 
   Future<void> _createV5AuxiliaryTablesAndIndexes(Database db) async {

@@ -109,9 +109,11 @@ void main() {
       // Verify pre-migration v4 backup file exists.
       expect(File('$dbPath.v4.bak').existsSync(), isTrue);
 
-      // Verify all 37 columns exist on transactions.
+      // Verify all 39 columns exist on transactions (v5 37 cols + v6 2 reconcile cols).
       final tableInfo = await v5Db.rawQuery('PRAGMA table_info(transactions)');
-      expect(tableInfo, hasLength(37));
+      expect(tableInfo, hasLength(39));
+      final colNames = tableInfo.map((c) => c['name']).toSet();
+      expect(colNames, containsAll(['reconciled_ref_id', 'reconciled_reason']));
 
       // Verify legacy backfill: non-negative amount_cents (.abs() on -12500.00).
       final expRow = await helper.getTransactionByLocalId('legacy_exp_1');

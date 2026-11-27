@@ -122,9 +122,18 @@ class WechatPreviewItem {
   final ExistingTransactionSnapshot? existingSnapshot;
 
   /// When non-null, committing this formal bill row upgrades an existing
-  /// `wechat_notify` transaction in place (filling official `external_id` and
-  /// metadata while preserving any `user_modified_mask` manual edits).
+  /// `wechat_notify` or `bank_notify` transaction in place (filling official
+  /// `external_id` and metadata while preserving any `user_modified_mask` edits).
   final String? alignedNotifyLocalId;
+
+  /// Source channel for this item (`'wechat'` or `'bank'`).
+  final String source;
+
+  /// When non-null, this bank expense was cross-channel reconciled against a
+  /// WeChat card-bound expense and is stored with `excluded = 1` so total
+  /// spending is only counted once.
+  final String? reconciledRefId;
+  final String? reconciledReason;
 
   const WechatPreviewItem({
     required this.status,
@@ -140,6 +149,9 @@ class WechatPreviewItem {
     this.refundRefId,
     this.existingSnapshot,
     this.alignedNotifyLocalId,
+    this.source = 'wechat',
+    this.reconciledRefId,
+    this.reconciledReason,
   });
 
   bool get isCommittable =>
@@ -147,6 +159,8 @@ class WechatPreviewItem {
       status == PreviewItemStatus.newRefund;
 
   bool get isAlignedNotificationUpgrade => alignedNotifyLocalId != null;
+  bool get isReconciledDuplicate =>
+      reconciledRefId != null && reconciledRefId!.isNotEmpty;
 
   bool get isProtectedByUserMask => existingSnapshot?.isProtected ?? false;
   String? get protectedCategoryName => existingSnapshot?.categoryName;
@@ -182,15 +196,15 @@ class WechatPreviewItem {
       'tag_ids': '[]',
       'tag_names': '[]',
       'amount_decimal': row.amountDecimal,
-      'kind': row.kind,
-      'excluded': row.excluded ? 1 : 0,
+      'kind': isReconciledDuplicate ? 'reconciled_duplicate' : row.kind,
+      'excluded': (row.excluded || isReconciledDuplicate) ? 1 : 0,
       'split_parent': 0,
       'sync_status': 'local_only',
       'created_at': nowIso,
       'updated_at': nowIso,
       'occurred_at': row.occurredAtIso,
       'amount_cents': row.amountCents,
-      'source': 'wechat',
+      'source': source,
       'external_id': row.externalId,
       'merchant_order_id': row.merchantOrderId,
       'payment_method': row.paymentMethod,
@@ -203,6 +217,8 @@ class WechatPreviewItem {
       'is_refund': row.isRefund ? 1 : 0,
       'refund_ref_id': refundRefId,
       'is_internal_transfer': row.isInternalTransfer ? 1 : 0,
+      'reconciled_ref_id': reconciledRefId,
+      'reconciled_reason': reconciledReason,
     };
   }
 }
@@ -235,6 +251,8 @@ class WechatParseResult {
 
 class WechatImportPreview {
   final String accountId;
+  final String? accountName;
+  final String source;
   final String fileName;
   final String fileType;
   final String fileEncoding;
@@ -255,6 +273,8 @@ class WechatImportPreview {
 
   const WechatImportPreview({
     required this.accountId,
+    this.accountName,
+    this.source = 'wechat',
     required this.fileName,
     required this.fileType,
     required this.fileEncoding,
@@ -299,8 +319,16 @@ class WechatImportPreview {
   int get internalTransferCount =>
       newRecordItems.where((item) => item.isInternalTransfer).length;
 
+  int get reconciledDuplicateCount =>
+      newRecordItems.where((item) => item.isReconciledDuplicate).length;
+
   int get grossExpenseCents => newRecordItems
-      .where((item) => item.nature == 'expense' && !item.isInternalTransfer)
+      .where(
+        (item) =>
+            item.nature == 'expense' &&
+            !item.isInternalTransfer &&
+            !item.isReconciledDuplicate,
+      )
       .fold(0, (sum, item) => sum + item.amountCents);
 
   int get refundOffsetCents =>

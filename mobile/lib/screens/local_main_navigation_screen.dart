@@ -9,6 +9,7 @@ import '../models/wechat_bill_models.dart';
 import '../providers/privacy_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/android_auto_capture_service.dart';
+import '../services/cn_bank_import_service.dart';
 import '../services/log_service.dart';
 import '../services/preferences_service.dart';
 import '../services/wechat_import_service.dart';
@@ -52,6 +53,7 @@ class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen>
   late int _currentIndex = widget.initialIndex;
   final _cashFlowKey = GlobalKey<LocalCashFlowScreenState>();
   final _wechatImportService = WechatImportService();
+  final _bankImportService = CnBankImportService();
   StreamSubscription<SharedBillPayload>? _sharedFileSub;
   StreamSubscription<NotificationIngestResult>? _ingestSub;
   bool _handlingSharedFile = false;
@@ -107,10 +109,21 @@ class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen>
     if (_handlingSharedFile || !mounted) return;
     _handlingSharedFile = true;
     try {
-      final preview = await _wechatImportService.buildPreview(
-        bytes: payload.bytes,
-        fileName: payload.name,
-      );
+      WechatImportPreview preview;
+      try {
+        preview = await _wechatImportService.buildPreview(
+          bytes: payload.bytes,
+          fileName: payload.name,
+        );
+      } on WechatParseException catch (e) {
+        if (e.code != WechatParseErrorCode.headerNotFound) rethrow;
+        // Automatically fall back to CN bank statement parser when a shared
+        // file is a bank CSV/XLSX rather than a WeChat bill.
+        preview = await _bankImportService.buildPreview(
+          bytes: payload.bytes,
+          fileName: payload.name,
+        );
+      }
       if (!mounted) return;
       final committed = await Navigator.push<bool>(
         context,
@@ -118,6 +131,7 @@ class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen>
           builder: (_) => WechatImportPreviewScreen(
             preview: preview,
             importService: _wechatImportService,
+            bankImportService: _bankImportService,
           ),
         ),
       );

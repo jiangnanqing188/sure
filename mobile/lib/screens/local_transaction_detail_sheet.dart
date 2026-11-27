@@ -189,6 +189,37 @@ class _LocalTransactionDetailSheetState
                 ),
                 children: [
                   _buildHeader(context),
+                  if (_tx.isReconciledDuplicate) ...[
+                    const SizedBox(height: SureSpacing.md),
+                    Container(
+                      padding: const EdgeInsets.all(SureSpacing.md),
+                      decoration: BoxDecoration(
+                        color: palette.success.withValues(alpha: 0.12),
+                        borderRadius:
+                            BorderRadius.circular(SureTokens.radiusMd),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SureIcon(
+                            SureIcons.circleCheck,
+                            size: SureIconSize.sm,
+                            color: palette.success,
+                          ),
+                          const SizedBox(width: SureSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              _tx.reconciledReason ??
+                                  '已与微信绑卡消费关联去重（总支出只计一次）',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: palette.success,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: SureSpacing.xl),
                   _buildDetails(context),
                   const SizedBox(height: SureSpacing.xl),

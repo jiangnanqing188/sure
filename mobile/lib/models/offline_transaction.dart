@@ -39,6 +39,8 @@ class OfflineTransaction extends Transaction {
   final bool isRefund;
   final String? refundRefId;
   final bool isInternalTransfer;
+  final String? reconciledRefId;
+  final String? reconciledReason;
 
   OfflineTransaction({
     super.id,
@@ -81,8 +83,13 @@ class OfflineTransaction extends Transaction {
     this.isRefund = false,
     this.refundRefId,
     this.isInternalTransfer = false,
+    this.reconciledRefId,
+    this.reconciledReason,
   })  : createdAt = createdAt ?? DateTime.now(),
         updatedAt = updatedAt ?? DateTime.now();
+
+  bool get isReconciledDuplicate =>
+      reconciledRefId != null && reconciledRefId!.isNotEmpty;
 
   bool get hasAnyUserModification => (userModifiedMask & maskAll) != 0;
   bool get isCategoryLocked => (userModifiedMask & maskCategory) != 0;
@@ -173,6 +180,8 @@ class OfflineTransaction extends Transaction {
       isRefund: _decodeBool(map['is_refund']) ?? false,
       refundRefId: map['refund_ref_id'] as String?,
       isInternalTransfer: _decodeBool(map['is_internal_transfer']) ?? false,
+      reconciledRefId: map['reconciled_ref_id'] as String?,
+      reconciledReason: map['reconciled_reason'] as String?,
     );
   }
 
@@ -215,6 +224,8 @@ class OfflineTransaction extends Transaction {
       'is_refund': isRefund ? 1 : 0,
       'refund_ref_id': refundRefId,
       'is_internal_transfer': isInternalTransfer ? 1 : 0,
+      'reconciled_ref_id': reconciledRefId,
+      'reconciled_reason': reconciledReason,
     };
   }
 
@@ -354,6 +365,8 @@ class OfflineTransaction extends Transaction {
       isRefund: isRefund,
       refundRefId: refundRefId,
       isInternalTransfer: isInternalTransfer,
+      reconciledRefId: reconciledRefId,
+      reconciledReason: reconciledReason,
     );
   }
 
@@ -400,6 +413,9 @@ class OfflineTransaction extends Transaction {
     String? refundRefId,
     bool clearRefundRefId = false,
     bool? isInternalTransfer,
+    String? reconciledRefId,
+    bool clearReconciledRefId = false,
+    String? reconciledReason,
   }) {
     // A new display amount without a new exact amount makes the cached exact
     // amount stale.
@@ -447,6 +463,12 @@ class OfflineTransaction extends Transaction {
       isRefund: isRefund ?? this.isRefund,
       refundRefId: clearRefundRefId ? null : (refundRefId ?? this.refundRefId),
       isInternalTransfer: isInternalTransfer ?? this.isInternalTransfer,
+      reconciledRefId: clearReconciledRefId
+          ? null
+          : (reconciledRefId ?? this.reconciledRefId),
+      reconciledReason: clearReconciledRefId
+          ? null
+          : (reconciledReason ?? this.reconciledReason),
     );
   }
 

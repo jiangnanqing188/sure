@@ -11,6 +11,7 @@ import '../models/offline_transaction.dart';
 import '../models/wechat_bill_models.dart';
 import '../utils/wechat_amount_utils.dart';
 import 'chinese_keyword_classifier.dart';
+import 'cross_channel_reconciler.dart';
 import 'database_helper.dart';
 import 'log_service.dart';
 import 'merchant_normalizer.dart';
@@ -24,6 +25,7 @@ class _CommittedExpenseRef {
   final int amountCents;
   final String? normalizedMerchant;
   final String? merchantOrderId;
+  final String? paymentMethod;
   final String? rawStatus;
   final String? categoryId;
   final String? categoryName;
@@ -36,6 +38,7 @@ class _CommittedExpenseRef {
     required this.amountCents,
     this.normalizedMerchant,
     this.merchantOrderId,
+    this.paymentMethod,
     this.rawStatus,
     this.categoryId,
     this.categoryName,
@@ -464,6 +467,7 @@ class WechatImportService {
                     amountCents: parsedRow.amountCents,
                     normalizedMerchant: parsedRow.normalizedMerchant,
                     merchantOrderId: parsedRow.merchantOrderId,
+                    paymentMethod: parsedRow.paymentMethod,
                     rawStatus: parsedRow.rawStatus,
                     categoryId: item.categoryId,
                     categoryName: item.categoryName,
@@ -518,6 +522,7 @@ class WechatImportService {
                 amountCents: parsedRow.amountCents,
                 normalizedMerchant: parsedRow.normalizedMerchant,
                 merchantOrderId: parsedRow.merchantOrderId,
+                paymentMethod: parsedRow.paymentMethod,
                 rawStatus: parsedRow.rawStatus,
                 categoryId: item.categoryId,
                 categoryName: item.categoryName,
@@ -546,6 +551,14 @@ class WechatImportService {
         await _relinkUnlinkedRefundsInTxn(
           txn: txn,
           accountId: preview.accountId,
+          insertedExpenses: insertedExpenses,
+          nowIso: nowIso,
+        );
+        // 2.6 Reverse cross-channel reconcile: when bank bills were imported
+        // before WeChat bills, mark matching bank rows as reconciled duplicates
+        // so card-bound WeChat purchases are counted only once.
+        await _reconcileExistingBankRowsInTxn(
+          txn: txn,
           insertedExpenses: insertedExpenses,
           nowIso: nowIso,
         );
@@ -799,6 +812,22 @@ class WechatImportService {
                 updated_at = ?
             WHERE (import_batch_id IS NULL OR import_batch_id != ?)
               AND refund_ref_id IN ($placeholders)
+            ''',
+            [nowIso, batchId, ...chunk],
+          );
+
+          // 2c. Restore bank rows that were reconciled against WeChat rows
+          // deleted by this revert (respecting user accounting flag lock 0x08).
+          await txn.rawUpdate(
+            '''
+            UPDATE transactions
+            SET reconciled_ref_id = NULL,
+                reconciled_reason = NULL,
+                excluded = CASE WHEN (user_modified_mask & 8) = 0 THEN 0 ELSE excluded END,
+                kind = CASE WHEN (user_modified_mask & 8) = 0 THEN 'standard' ELSE kind END,
+                updated_at = ?
+            WHERE (import_batch_id IS NULL OR import_batch_id != ?)
+              AND reconciled_ref_id IN ($placeholders)
             ''',
             [nowIso, batchId, ...chunk],
           );
@@ -1411,6 +1440,117 @@ class WechatImportService {
       }
     }
     return best;
+  }
+
+  /// Step 2.6: Reverse cross-channel reconciliation for bank-first -> WeChat-second
+  /// import order. Marks matching unreconciled `source='bank'` rows as excluded
+  /// duplicates pointing to the primary WeChat transaction.
+  Future<void> _reconcileExistingBankRowsInTxn({
+    required Transaction txn,
+    required List<_CommittedExpenseRef> insertedExpenses,
+    required String nowIso,
+  }) async {
+    var minTime = insertedExpenses.first.occurredAt;
+    var maxTime = insertedExpenses.first.occurredAt;
+    for (final exp in insertedExpenses) {
+      if (exp.occurredAt.isBefore(minTime)) minTime = exp.occurredAt;
+      if (exp.occurredAt.isAfter(maxTime)) maxTime = exp.occurredAt;
+    }
+
+    final startDate = _formatIsoDate(minTime.subtract(const Duration(days: 1)));
+    final endDate = _formatIsoDate(maxTime.add(const Duration(days: 1)));
+
+    final accountRows = await txn.query('accounts', columns: ['id', 'name']);
+    final accountNames = <String, String>{
+      for (final a in accountRows) a['id'] as String: a['name'] as String,
+    };
+
+    final bankRows = await txn.query(
+      'transactions',
+      columns: [
+        'local_id',
+        'external_id',
+        'account_id',
+        'occurred_at',
+        'date',
+        'amount_cents',
+        'payment_method',
+        'merchant_name',
+        'name',
+        'product_desc',
+        'raw_type',
+        'notes',
+        'user_modified_mask',
+      ],
+      where: "source = 'bank' AND nature = 'expense' AND is_refund = 0 "
+          "AND is_internal_transfer = 0 AND COALESCE(excluded, 0) = 0 "
+          "AND reconciled_ref_id IS NULL "
+          "AND date >= ? AND date <= ?",
+      whereArgs: [startDate, endDate],
+    );
+    if (bankRows.isEmpty) return;
+
+    final bankCandidates = <CrossChannelExpenseRef>[];
+    for (final r in bankRows) {
+      final cents = (r['amount_cents'] as num?)?.toInt() ?? 0;
+      if (cents <= 0) continue;
+      final dt = DateTime.tryParse(
+        (r['occurred_at'] as String?) ?? '${r['date']}T00:00:00',
+      );
+      if (dt == null) continue;
+      final acctId = r['account_id'] as String;
+      bankCandidates.add(
+        CrossChannelExpenseRef(
+          localId: r['local_id'] as String,
+          externalId: (r['external_id'] as String?) ?? '',
+          accountId: acctId,
+          accountName: accountNames[acctId] ?? (r['payment_method'] as String?),
+          occurredAt: dt,
+          date: r['date'] as String,
+          amountCents: cents,
+          paymentMethod: r['payment_method'] as String?,
+          counterparty: (r['merchant_name'] as String?) ?? (r['name'] as String?),
+          productDesc: r['product_desc'] as String?,
+          rawType: r['raw_type'] as String?,
+          notes: r['notes'] as String?,
+          userModifiedMask: (r['user_modified_mask'] as num?)?.toInt() ?? 0,
+        ),
+      );
+    }
+
+    final claimedBankLocalIds = <String>{};
+    for (final exp in insertedExpenses) {
+      final wechatRef = CrossChannelExpenseRef(
+        localId: '',
+        externalId: exp.refId,
+        accountId: DatabaseHelper.defaultWechatAccountId,
+        occurredAt: exp.occurredAt,
+        date: _formatIsoDate(exp.occurredAt),
+        amountCents: exp.amountCents,
+        paymentMethod: exp.paymentMethod,
+        counterparty: exp.normalizedMerchant,
+      );
+      final matchedBank = CrossChannelReconciler.matchBankForWechatExpense(
+        wechatExpense: wechatRef,
+        bankCandidates: bankCandidates,
+        claimedBankLocalIds: claimedBankLocalIds,
+      );
+      if (matchedBank == null) continue;
+      claimedBankLocalIds.add(matchedBank.localId);
+
+      await txn.update(
+        'transactions',
+        {
+          'excluded': 1,
+          'kind': 'reconciled_duplicate',
+          'reconciled_ref_id': exp.refId,
+          'reconciled_reason': CrossChannelReconciler.defaultReason,
+          'updated_at': nowIso,
+        },
+        where: 'local_id = ?',
+        whereArgs: [matchedBank.localId],
+      );
+    }
   }
 
   static String _formatIsoDateTime(DateTime dt) {

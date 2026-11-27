@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/cash_flow.dart';
 import '../models/wechat_bill_models.dart';
 import '../providers/privacy_provider.dart';
+import '../services/cn_bank_import_service.dart';
 import '../services/log_service.dart';
 import '../services/wechat_import_service.dart';
 import '../theme/sure_colors.dart';
@@ -33,10 +34,12 @@ class WechatImportPreviewScreen extends StatefulWidget {
     super.key,
     required this.preview,
     required this.importService,
+    this.bankImportService,
   });
 
   final WechatImportPreview preview;
   final WechatImportService importService;
+  final CnBankImportService? bankImportService;
 
   @override
   State<WechatImportPreviewScreen> createState() =>
@@ -69,7 +72,10 @@ class _WechatImportPreviewScreenState extends State<WechatImportPreviewScreen> {
     setState(() => _committing = true);
     final l = AppLocalizations.of(context);
     try {
-      final result = await widget.importService.commitImportBatch(_preview);
+      final result = _preview.source == 'bank'
+          ? await (widget.bankImportService ?? CnBankImportService())
+              .commitImportBatch(_preview)
+          : await widget.importService.commitImportBatch(_preview);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l.wechatImportCommitDone(result.insertedCount))),
@@ -257,6 +263,15 @@ class _WechatImportPreviewScreenState extends State<WechatImportPreviewScreen> {
               text: l.wechatImportPreviewRefundExcess(
                 mask(LocalMoneyFormat.plain(_preview.excessRefundCents)),
               ),
+            ),
+          ],
+          if (_preview.reconciledDuplicateCount > 0) ...[
+            const SizedBox(height: SureSpacing.md),
+            _InlineNotice(
+              icon: SureIcons.circleCheck,
+              color: palette.success,
+              text:
+                  '已自动识别 ${_preview.reconciledDuplicateCount} 笔微信绑卡跨源重复消费（总支出只计一次）',
             ),
           ],
           if (_preview.internalTransferCount > 0) ...[

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../models/import_batch.dart';
 import '../models/wechat_bill_models.dart';
+import '../services/cn_bank_import_service.dart';
 import '../services/database_helper.dart';
 import '../services/log_service.dart';
 import '../services/wechat_import_service.dart';
@@ -54,12 +55,14 @@ class WechatImportScreen extends StatefulWidget {
 
 class _WechatImportScreenState extends State<WechatImportScreen> {
   late final WechatImportService _service;
+  late final CnBankImportService _bankService;
   late final BillFilePicker _pickFile;
 
   List<ImportBatch> _batches = const [];
   bool _loadingBatches = true;
   bool _batchesFailed = false;
   bool _parsing = false;
+  bool _parsingBank = false;
   bool _guideExpanded = true;
   String? _revertingBatchId;
 
@@ -67,6 +70,7 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
   void initState() {
     super.initState();
     _service = widget.importService ?? WechatImportService();
+    _bankService = CnBankImportService();
     _pickFile = widget.filePicker ?? _defaultFilePicker;
     _loadBatches();
   }
@@ -90,9 +94,7 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
       _batchesFailed = false;
     });
     try {
-      final batches = await _service.getImportBatches(
-        accountId: widget.accountId,
-      );
+      final batches = await _service.getImportBatches();
       if (!mounted) return;
       setState(() {
         _batches = batches;
@@ -149,6 +151,45 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
       _showError(AppLocalizations.of(context).wechatImportErrorGeneric);
     } finally {
       if (mounted) setState(() => _parsing = false);
+    }
+  }
+
+  Future<void> _selectBankFile() async {
+    if (_parsingBank || _parsing) return;
+    setState(() => _parsingBank = true);
+    try {
+      final picked = await _pickFile();
+      if (picked == null || !mounted) return;
+      final preview = await _bankService.buildPreview(
+        bytes: picked.bytes,
+        fileName: picked.name,
+      );
+      if (!mounted) return;
+      final committed = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => WechatImportPreviewScreen(
+            preview: preview,
+            importService: _service,
+            bankImportService: _bankService,
+          ),
+        ),
+      );
+      if (committed == true) {
+        await _loadBatches();
+      }
+    } on WechatParseException catch (e) {
+      if (!mounted) return;
+      _showError(e.message);
+    } catch (e) {
+      LogService.instance.warning(
+        'CnBankImport',
+        'Bank preview failed with ${e.runtimeType}',
+      );
+      if (!mounted) return;
+      _showError(AppLocalizations.of(context).wechatImportErrorGeneric);
+    } finally {
+      if (mounted) setState(() => _parsingBank = false);
     }
   }
 
@@ -235,6 +276,8 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
           ),
           children: [
             _buildPickerCard(context),
+            const SizedBox(height: SureSpacing.lg),
+            _buildBankPickerCard(context),
             const SizedBox(height: SureSpacing.xl),
             _buildGuideCard(context),
             const SizedBox(height: SureSpacing.xl),
@@ -300,6 +343,42 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
             size: SureButtonSize.lg,
             fullWidth: true,
             loading: _parsing,
+            leading: const SureIcon(
+              SureIcons.fileSpreadsheet,
+              size: SureIconSize.md,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBankPickerCard(BuildContext context) {
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context);
+    return SureCard(
+      elevated: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '导入国内银行卡账单（自动跨源去重）',
+            style: theme.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: SureSpacing.xs),
+          Text(
+            '支持招行、工行、建行、农行、中行、交行、邮储等 CSV/XLSX（UTF-8 / GB18030），微信绑卡消费自动与微信账单去重、本人互转自动排除。',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: palette.textSecondary),
+          ),
+          const SizedBox(height: SureSpacing.lg),
+          SureButton(
+            label: _parsingBank ? '正在解析银行账单...' : '选择银行卡账单文件',
+            variant: SureButtonVariant.secondary,
+            onPressed: _selectBankFile,
+            loading: _parsingBank,
+            fullWidth: true,
             leading: const SureIcon(
               SureIcons.fileSpreadsheet,
               size: SureIconSize.md,
