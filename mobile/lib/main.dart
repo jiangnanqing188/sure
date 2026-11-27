@@ -15,6 +15,8 @@ import 'providers/privacy_provider.dart';
 import 'screens/backend_config_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/biometric_lock_screen.dart';
+import 'screens/local_main_navigation_screen.dart';
+import 'screens/local_mode_entry_screen.dart';
 import 'screens/main_navigation_screen.dart';
 import 'screens/sso_onboarding_screen.dart';
 import 'services/api_config.dart';
@@ -33,10 +35,15 @@ void main() async {
   // Add initial log entry
   LogService.instance.info('App', 'Sure app starting...');
 
-  // Read the privacy preference before the first frame so money values are
-  // never briefly rendered unmasked for a user who enabled "Hide amounts".
-  // Default to masked (fail-closed) if it can't be read.
-  bool moneyHidden = true;
+  // Read the mode and privacy preferences before the first frame so neither a
+  // forced server screen nor a masked balance can flash.
+  //
+  // Local-only mode defaults amounts to plain text (a first-time user seeing
+  // only `••••` reads that as a bug); server mode keeps the fail-closed
+  // default of masked when the preference cannot be read.
+  final localOnlyMode = await _readLocalOnlyMode();
+  final serverModeSelected = await _readServerModeSelected();
+  bool moneyHidden = !localOnlyMode;
   try {
     moneyHidden = await PreferencesService.instance.getMoneyHidden();
   } catch (e) {
@@ -46,18 +53,65 @@ void main() async {
     );
   }
 
-  await TelemetryService.instance.initialize(
-    appRunner: () => runApp(SureApp(moneyHidden: moneyHidden)),
+  final enableTelemetry = !localOnlyMode && serverModeSelected;
+  final app = SureApp(
+    moneyHidden: moneyHidden,
+    localOnlyMode: localOnlyMode,
+    enableTelemetry: enableTelemetry,
   );
+  if (!enableTelemetry) {
+    // Zero-telemetry red line: neither local-only mode nor unconfigured first
+    // launch initializes the reporter, so no telemetry payload can leave the
+    // device before an explicit server-mode opt-in.
+    runApp(app);
+    return;
+  }
+
+  await TelemetryService.instance.initialize(appRunner: () => runApp(app));
+}
+
+Future<bool> _readLocalOnlyMode() async {
+  try {
+    return await PreferencesService.instance.getLocalOnlyMode();
+  } catch (e) {
+    LogService.instance.warning(
+      'App',
+      'Failed to read local-only mode at startup with ${e.runtimeType}',
+    );
+    return false;
+  }
+}
+
+Future<bool> _readServerModeSelected() async {
+  try {
+    return await PreferencesService.instance.getServerModeSelected();
+  } catch (e) {
+    LogService.instance.warning(
+      'App',
+      'Failed to read server-mode flag at startup with ${e.runtimeType}',
+    );
+    return false;
+  }
 }
 
 class SureApp extends StatelessWidget {
   // Fail-closed default (masked) for the no-argument path; main() always passes
   // the persisted value explicitly.
-  const SureApp({super.key, this.moneyHidden = true});
+  const SureApp({
+    super.key,
+    this.moneyHidden = true,
+    this.localOnlyMode = false,
+    this.enableTelemetry = false,
+  });
 
   /// The persisted "hide amounts" state, read before `runApp` (see `main`).
   final bool moneyHidden;
+
+  /// Whether the app runs the offline ledger (no server, no auth, no telemetry).
+  final bool localOnlyMode;
+
+  /// Whether optional server-mode telemetry observers may be attached.
+  final bool enableTelemetry;
 
   @override
   Widget build(BuildContext context) {
@@ -115,7 +169,9 @@ class SureApp extends StatelessWidget {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           debugShowCheckedModeBanner: false,
-          navigatorObservers: TelemetryService.instance.navigatorObservers,
+          navigatorObservers: enableTelemetry
+              ? TelemetryService.instance.navigatorObservers
+              : const [],
           theme: SureTheme.light,
           darkTheme: SureTheme.dark,
           themeMode: themeProvider.themeMode,
@@ -124,7 +180,7 @@ class SureApp extends StatelessWidget {
             '/login': (context) => const LoginScreen(),
             '/home': (context) => const MainNavigationScreen(),
           },
-          home: const AppWrapper(),
+          home: AppWrapper(localOnlyMode: localOnlyMode),
         ),
       ),
     );
@@ -132,7 +188,11 @@ class SureApp extends StatelessWidget {
 }
 
 class AppWrapper extends StatefulWidget {
-  const AppWrapper({super.key});
+  const AppWrapper({super.key, this.localOnlyMode = false});
+
+  /// When true the wrapper renders the offline ledger and never touches the
+  /// network: no server probe, no auth refresh, no `UpgradeAlert`.
+  final bool localOnlyMode;
 
   @override
   State<AppWrapper> createState() => _AppWrapperState();
@@ -142,21 +202,39 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   bool _isCheckingConfig = true;
   bool _hasBackendUrl = false;
   bool _isLocked = false;
-  late final AppLinks _appLinks;
+
+  /// Live local-only state. Starts from the startup preference and can flip when
+  /// the user enters local mode from the entry screen or leaves it from the
+  /// local "More" tab; both directions re-run the config check so the right
+  /// shell is mounted.
+  late bool _localOnlyMode = widget.localOnlyMode;
+
+  /// Set once the entry screen has written the local-mode flag, so a failed
+  /// re-check cannot bounce the user back to the entry screen.
+  bool _enteredLocalMode = false;
+
+  /// Whether the user has explicitly chosen the server path. Without this the
+  /// seeded default URL would make the entry screen unreachable.
+  bool _serverModeSelected = false;
+  bool _deepLinksInitialized = false;
   StreamSubscription<Uri>? _linkSubscription;
 
-  final _upgrader = Upgrader(
-    durationUntilAlertAgain: const Duration(days: 7),
-    countryCode: 'us',
-    messages: _SureUpgraderMessages(),
-  );
+  /// Created lazily: in local-only mode it is never constructed, so the update
+  /// checker cannot reach the store from a zero-network build.
+  Upgrader? _upgrader;
+
+  Upgrader get upgrader => _upgrader ??= Upgrader(
+        durationUntilAlertAgain: const Duration(days: 7),
+        countryCode: 'us',
+        messages: _SureUpgraderMessages(),
+      );
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadServerModeSelected();
     _checkBackendConfig();
-    _initDeepLinks();
   }
 
   @override
@@ -195,10 +273,12 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   }
 
   void _initDeepLinks() {
-    _appLinks = AppLinks();
+    if (_deepLinksInitialized) return;
+    _deepLinksInitialized = true;
+    final appLinks = AppLinks();
 
     // Handle deep link that launched the app (cold start)
-    _appLinks.getInitialLink().then((uri) {
+    appLinks.getInitialLink().then((uri) {
       if (uri != null) {
         TelemetryService.instance.addBreadcrumb(
           'deep_links',
@@ -220,7 +300,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
     });
 
     // Listen for deep links while app is running
-    _linkSubscription = _appLinks.uriLinkStream.listen(
+    _linkSubscription = appLinks.uriLinkStream.listen(
       (uri) => _handleDeepLink(uri),
       onError: (e, stackTrace) {
         LogService.instance.error(
@@ -253,7 +333,52 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   bool _isSsoCallback(Uri uri) =>
       uri.scheme == 'sureapp' && uri.host == 'oauth';
 
+  Future<void> _loadServerModeSelected() async {
+    final selected = await PreferencesService.instance.getServerModeSelected();
+    if (!mounted) return;
+    setState(() => _serverModeSelected = selected);
+    if (selected && !_localOnlyMode) {
+      _initDeepLinks();
+    }
+  }
+
+  Future<void> _enterLocalMode() async {
+    // Persisted so the next cold start opens the ledger directly instead of
+    // asking again; the choice is reversible from the local "More" tab.
+    await PreferencesService.instance.setLocalOnlyMode(true);
+    if (!mounted) return;
+    setState(() {
+      _localOnlyMode = true;
+      _enteredLocalMode = true;
+      _isLocked = false;
+      _isCheckingConfig = false;
+    });
+  }
+
+  Future<void> _leaveLocalMode() async {
+    // Clear the flag *before* re-checking: `_checkBackendConfig` short-circuits
+    // while local mode is on, so leaving it set would trap the user offline.
+    await PreferencesService.instance.setLocalOnlyMode(false);
+    await PreferencesService.instance.setServerModeSelected(true);
+    if (!mounted) return;
+    setState(() {
+      _localOnlyMode = false;
+      _serverModeSelected = true;
+    });
+    _initDeepLinks();
+    await _checkBackendConfig();
+  }
+
   Future<void> _checkBackendConfig() async {
+    if (_localOnlyMode) {
+      if (mounted) {
+        setState(() {
+          _hasBackendUrl = true;
+          _isCheckingConfig = false;
+        });
+      }
+      return;
+    }
     final hasUrl = await TelemetryService.instance.traceAsync(
       'app.backend_config_check',
       'Backend configuration check',
@@ -275,7 +400,16 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   void _onBackendConfigSaved() {
     setState(() {
       _hasBackendUrl = true;
+      _serverModeSelected = true;
     });
+  }
+
+  /// The user picked the server path from the entry screen.
+  Future<void> _chooseServerMode() async {
+    await PreferencesService.instance.setServerModeSelected(true);
+    if (!mounted) return;
+    setState(() => _serverModeSelected = true);
+    _initDeepLinks();
   }
 
   @override
@@ -288,9 +422,30 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
       );
     }
 
-    if (!_hasBackendUrl) {
-      return BackendConfigScreen(
-        onConfigSaved: _onBackendConfigSaved,
+    if (_localOnlyMode) {
+      return LocalMainNavigationScreen(
+        onSwitchToServer: _leaveLocalMode,
+      );
+    }
+
+    if (!_hasBackendUrl || !_serverModeSelected) {
+      // Local-only is offered before the server form so a user with no server is
+      // never forced through a URL prompt they cannot satisfy. Reaching the
+      // server flow requires an explicit choice, which is why a seeded default
+      // URL alone does not skip this screen.
+      return LocalModeEntryScreen(
+        hasLocalData: _enteredLocalMode,
+        onEnterLocalMode: _enterLocalMode,
+        onConnectServer: () {
+          _chooseServerMode();
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => BackendConfigScreen(
+                onConfigSaved: _onBackendConfigSaved,
+              ),
+            ),
+          );
+        },
       );
     }
 
@@ -309,7 +464,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
           return Stack(
             children: [
               UpgradeAlert(
-                upgrader: _upgrader,
+                upgrader: upgrader,
                 showIgnore: false,
                 child: const MainNavigationScreen(),
               ),

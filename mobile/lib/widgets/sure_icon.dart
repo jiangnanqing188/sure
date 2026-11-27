@@ -101,4 +101,19 @@ abstract final class SureIcons {
   static const String chevronUp = 'chevron-up';
   static const String chevronDown = 'chevron-down';
   static const String chevronRight = 'chevron-right';
+
+  // Module 1: local ledger & WeChat import (UI actions + built-in categories).
+  static const String fileSpreadsheet = 'file-spreadsheet';
+  static const String upload = 'upload';
+  static const String rotateCcw = 'rotate-ccw';
+  static const String tag = 'tag';
+  static const String copy = 'copy';
+  static const String check = 'check';
+  static const String slidersHorizontal = 'sliders-horizontal';
+  static const String utensils = 'utensils';
+  static const String shoppingBag = 'shopping-bag';
+  static const String heartPulse = 'heart-pulse';
+  static const String smartphone = 'smartphone';
+  static const String shirt = 'shirt';
+  static const String bookOpen = 'book-open';
 }

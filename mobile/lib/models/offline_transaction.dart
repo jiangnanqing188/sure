@@ -7,13 +7,38 @@ enum SyncStatus {
   pending, // Transaction is waiting to be synced (create)
   failed, // Last sync attempt failed
   pendingDelete, // Transaction is waiting to be deleted on server
+  localOnly, // Local-only record (not queued for server upload/cache purge)
 }
 
 class OfflineTransaction extends Transaction {
+  /// Bitmask constants for [userModifiedMask] protecting local user edits.
+  static const int maskCategory = 0x01;
+  static const int maskMerchant = 0x02;
+  static const int maskNotes = 0x04;
+  static const int maskAccountingFlags = 0x08;
+  static const int maskAll = 0x0F;
+
   final String localId;
   final SyncStatus syncStatus;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  // v5 Module 1 local-ledger & WeChat import metadata
+  final String? occurredAt;
+  final int? amountCents;
+  final String? source;
+  final String? externalId;
+  final String? merchantOrderId;
+  final String? paymentMethod;
+  final String? rawType;
+  final String? rawStatus;
+  final String? productDesc;
+  final String? importBatchId;
+  final int userModifiedMask;
+  final String? classifySource;
+  final bool isRefund;
+  final String? refundRefId;
+  final bool isInternalTransfer;
 
   OfflineTransaction({
     super.id,
@@ -41,8 +66,35 @@ class OfflineTransaction extends Transaction {
     this.syncStatus = SyncStatus.pending,
     DateTime? createdAt,
     DateTime? updatedAt,
+    this.occurredAt,
+    this.amountCents,
+    this.source,
+    this.externalId,
+    this.merchantOrderId,
+    this.paymentMethod,
+    this.rawType,
+    this.rawStatus,
+    this.productDesc,
+    this.importBatchId,
+    this.userModifiedMask = 0,
+    this.classifySource,
+    this.isRefund = false,
+    this.refundRefId,
+    this.isInternalTransfer = false,
   })  : createdAt = createdAt ?? DateTime.now(),
         updatedAt = updatedAt ?? DateTime.now();
+
+  bool get hasAnyUserModification => (userModifiedMask & maskAll) != 0;
+  bool get isCategoryLocked => (userModifiedMask & maskCategory) != 0;
+  bool get isMerchantLocked => (userModifiedMask & maskMerchant) != 0;
+  bool get isNotesLocked => (userModifiedMask & maskNotes) != 0;
+  bool get isAccountingFlagsLocked =>
+      (userModifiedMask & maskAccountingFlags) != 0;
+
+  bool get isSynced => syncStatus == SyncStatus.synced && id != null;
+  bool get isPending => syncStatus == SyncStatus.pending;
+  bool get hasFailed => syncStatus == SyncStatus.failed;
+  bool get isLocalOnly => syncStatus == SyncStatus.localOnly;
 
   factory OfflineTransaction.fromTransaction(
     Transaction transaction, {
@@ -106,6 +158,21 @@ class OfflineTransaction extends Transaction {
       syncStatus: _parseSyncStatus(map['sync_status'] as String),
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
+      occurredAt: map['occurred_at'] as String?,
+      amountCents: _parseInt(map['amount_cents']),
+      source: map['source'] as String?,
+      externalId: map['external_id'] as String?,
+      merchantOrderId: map['merchant_order_id'] as String?,
+      paymentMethod: map['payment_method'] as String?,
+      rawType: map['raw_type'] as String?,
+      rawStatus: map['raw_status'] as String?,
+      productDesc: map['product_desc'] as String?,
+      importBatchId: map['import_batch_id'] as String?,
+      userModifiedMask: _parseInt(map['user_modified_mask']) ?? 0,
+      classifySource: map['classify_source'] as String?,
+      isRefund: _decodeBool(map['is_refund']) ?? false,
+      refundRefId: map['refund_ref_id'] as String?,
+      isInternalTransfer: _decodeBool(map['is_internal_transfer']) ?? false,
     );
   }
 
@@ -133,6 +200,21 @@ class OfflineTransaction extends Transaction {
       'sync_status': _syncStatusToString(syncStatus),
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
+      'occurred_at': occurredAt,
+      'amount_cents': amountCents,
+      'source': source,
+      'external_id': externalId,
+      'merchant_order_id': merchantOrderId,
+      'payment_method': paymentMethod,
+      'raw_type': rawType,
+      'raw_status': rawStatus,
+      'product_desc': productDesc,
+      'import_batch_id': importBatchId,
+      'user_modified_mask': userModifiedMask,
+      'classify_source': classifySource,
+      'is_refund': isRefund ? 1 : 0,
+      'refund_ref_id': refundRefId,
+      'is_internal_transfer': isInternalTransfer ? 1 : 0,
     };
   }
 
@@ -207,38 +289,71 @@ class OfflineTransaction extends Transaction {
     Transaction transaction, {
     required String accountId,
   }) {
+    final nextCategoryId = isCategoryLocked
+        ? categoryId
+        : (transaction.categoryProvided ? transaction.categoryId : categoryId);
+    final nextCategoryName = isCategoryLocked
+        ? categoryName
+        : (transaction.categoryProvided
+            ? transaction.categoryName
+            : categoryName);
+    final nextName = isMerchantLocked ? name : transaction.name;
+    final nextMerchantId = isMerchantLocked
+        ? merchantId
+        : (transaction.merchantProvided ? transaction.merchantId : merchantId);
+    final nextMerchantName = isMerchantLocked
+        ? merchantName
+        : (transaction.merchantProvided
+            ? transaction.merchantName
+            : merchantName);
+    final nextNotes = isNotesLocked ? notes : transaction.notes;
+    final nextNature = isAccountingFlagsLocked ? nature : transaction.nature;
+    final nextKind =
+        isAccountingFlagsLocked ? kind : (transaction.kind ?? kind);
+    final nextExcluded =
+        isAccountingFlagsLocked ? excluded : (transaction.excluded ?? excluded);
+
     return OfflineTransaction(
       id: transaction.id,
       localId: localId,
       accountId: accountId,
-      name: transaction.name,
+      name: nextName,
       date: transaction.date,
       amount: transaction.amount,
       currency: transaction.currency,
-      nature: transaction.nature,
-      notes: transaction.notes,
-      categoryId:
-          transaction.categoryProvided ? transaction.categoryId : categoryId,
-      categoryName: transaction.categoryProvided
-          ? transaction.categoryName
-          : categoryName,
-      merchantId:
-          transaction.merchantProvided ? transaction.merchantId : merchantId,
-      merchantName: transaction.merchantProvided
-          ? transaction.merchantName
-          : merchantName,
+      nature: nextNature,
+      notes: nextNotes,
+      categoryId: nextCategoryId,
+      categoryName: nextCategoryName,
+      merchantId: nextMerchantId,
+      merchantName: nextMerchantName,
       tagIds: transaction.tagsProvided ? transaction.tagIds : tagIds,
       tagNames: transaction.tagsProvided ? transaction.tagNames : tagNames,
       // An older server leaves these out; the cached value came from the same
       // server, so it is null too unless the amount is unchanged.
       amountDecimal: transaction.amountDecimal ??
           (transaction.amount == amount ? amountDecimal : null),
-      kind: transaction.kind ?? kind,
-      excluded: transaction.excluded ?? excluded,
+      kind: nextKind,
+      excluded: nextExcluded,
       splitParent: transaction.splitParent ?? splitParent,
       syncStatus: SyncStatus.synced,
       createdAt: createdAt,
       updatedAt: DateTime.now(),
+      occurredAt: occurredAt,
+      amountCents: amountCents,
+      source: source,
+      externalId: externalId,
+      merchantOrderId: merchantOrderId,
+      paymentMethod: paymentMethod,
+      rawType: rawType,
+      rawStatus: rawStatus,
+      productDesc: productDesc,
+      importBatchId: importBatchId,
+      userModifiedMask: userModifiedMask,
+      classifySource: classifySource,
+      isRefund: isRefund,
+      refundRefId: refundRefId,
+      isInternalTransfer: isInternalTransfer,
     );
   }
 
@@ -268,6 +383,23 @@ class OfflineTransaction extends Transaction {
     SyncStatus? syncStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? occurredAt,
+    int? amountCents,
+    String? source,
+    String? externalId,
+    String? merchantOrderId,
+    String? paymentMethod,
+    String? rawType,
+    String? rawStatus,
+    String? productDesc,
+    String? importBatchId,
+    bool clearImportBatchId = false,
+    int? userModifiedMask,
+    String? classifySource,
+    bool? isRefund,
+    String? refundRefId,
+    bool clearRefundRefId = false,
+    bool? isInternalTransfer,
   }) {
     // A new display amount without a new exact amount makes the cached exact
     // amount stale.
@@ -299,12 +431,24 @@ class OfflineTransaction extends Transaction {
       syncStatus: syncStatus ?? this.syncStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      occurredAt: occurredAt ?? this.occurredAt,
+      amountCents: amountCents ?? this.amountCents,
+      source: source ?? this.source,
+      externalId: externalId ?? this.externalId,
+      merchantOrderId: merchantOrderId ?? this.merchantOrderId,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      rawType: rawType ?? this.rawType,
+      rawStatus: rawStatus ?? this.rawStatus,
+      productDesc: productDesc ?? this.productDesc,
+      importBatchId:
+          clearImportBatchId ? null : (importBatchId ?? this.importBatchId),
+      userModifiedMask: userModifiedMask ?? this.userModifiedMask,
+      classifySource: classifySource ?? this.classifySource,
+      isRefund: isRefund ?? this.isRefund,
+      refundRefId: clearRefundRefId ? null : (refundRefId ?? this.refundRefId),
+      isInternalTransfer: isInternalTransfer ?? this.isInternalTransfer,
     );
   }
-
-  bool get isSynced => syncStatus == SyncStatus.synced && id != null;
-  bool get isPending => syncStatus == SyncStatus.pending;
-  bool get hasFailed => syncStatus == SyncStatus.failed;
 
   static SyncStatus _parseSyncStatus(String status) {
     switch (status) {
@@ -316,6 +460,8 @@ class OfflineTransaction extends Transaction {
         return SyncStatus.failed;
       case 'pending_delete':
         return SyncStatus.pendingDelete;
+      case 'local_only':
+        return SyncStatus.localOnly;
       default:
         return SyncStatus.pending;
     }
@@ -341,6 +487,13 @@ class OfflineTransaction extends Transaction {
     return const [];
   }
 
+  static int? _parseInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
   static bool? _decodeBool(Object? value) {
     if (value is bool) return value;
     if (value is int) return value != 0;
@@ -360,6 +513,8 @@ class OfflineTransaction extends Transaction {
         return 'failed';
       case SyncStatus.pendingDelete:
         return 'pending_delete';
+      case SyncStatus.localOnly:
+        return 'local_only';
     }
   }
 }

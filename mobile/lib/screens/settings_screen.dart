@@ -48,6 +48,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isCheckingForUpdate = false;
   late final Upgrader _manualUpgrader;
 
+  /// Local-only builds must never call the store, so the update entry is hidden
+  /// there even if this screen is reached from a deep link.
+  bool _localOnlyMode = false;
+
   String _displayInitial(String? displayName) {
     final trimmed = displayName?.trim() ?? '';
     return trimmed.isEmpty ? 'U' : trimmed[0].toUpperCase();
@@ -192,9 +196,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadPreferences() async {
     final groupByType = await PreferencesService.instance.getGroupByType();
+    final localOnlyMode = await PreferencesService.instance.getLocalOnlyMode();
     if (mounted) {
       setState(() {
         _groupByType = groupByType;
+        _localOnlyMode = localOnlyMode;
       });
     }
   }
@@ -614,19 +620,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
 
-          ListTile(
-            leading: const Icon(Icons.system_update_outlined),
-            title: Text(l.settingsCheckForUpdates),
-            subtitle: Text(l.settingsCheckForUpdatesSubtitle),
-            trailing: _isCheckingForUpdate
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.chevron_right),
-            onTap: _isCheckingForUpdate ? null : _checkForUpdate,
-          ),
+          if (!_localOnlyMode)
+            ListTile(
+              leading: const Icon(Icons.system_update_outlined),
+              title: Text(l.settingsCheckForUpdates),
+              subtitle: Text(l.settingsCheckForUpdatesSubtitle),
+              trailing: _isCheckingForUpdate
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.chevron_right),
+              onTap: _isCheckingForUpdate ? null : _checkForUpdate,
+            ),
 
           ListTile(
             leading: const Icon(Icons.chat_bubble_outline),

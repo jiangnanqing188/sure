@@ -1409,4 +1409,492 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get transactionsListSplitStatusUnknown =>
       'Det gick inte att kontrollera om transaktionen är uppdelad. Försök igen.';
+
+  @override
+  String get localModeEntryTitle => 'Sure Personal Finance';
+
+  @override
+  String get localModeEntrySubtitle =>
+      'Offline local ledger, WeChat bill dedup and category insights';
+
+  @override
+  String get localModeRecommendedBadge => 'Recommended';
+
+  @override
+  String get localModeRecommendedTitle => 'Local-Only Mode';
+
+  @override
+  String get localModeFeatureImport => 'Import WeChat bills (CSV / XLSX)';
+
+  @override
+  String get localModeFeatureDedup =>
+      'Duplicate checks before import, manual edits never overwritten';
+
+  @override
+  String get localModeFeatureCategory =>
+      'Auto-categorized spending, real income and expenses by month';
+
+  @override
+  String get localModeEnterButton => 'Start Local Ledger';
+
+  @override
+  String get localModeContinueButton => 'Continue Local Ledger';
+
+  @override
+  String get localModeConnectServerTitle => 'Connect to your Sure server';
+
+  @override
+  String get localModeConnectServerSubtitle =>
+      'Already have a server address and account? Sync across devices.';
+
+  @override
+  String get localModeConnectServerButton => 'Configure Server & Sign In';
+
+  @override
+  String get localModePrivacyFooter =>
+      'Zero telemetry · Zero network calls · Bills stay on your phone';
+
+  @override
+  String get localModeInitFailed =>
+      'Local database could not be initialized. Check free storage and try again.';
+
+  @override
+  String get localModeBadge => 'Local Mode';
+
+  @override
+  String get localModeSwitchToServer => 'Connect Sure server';
+
+  @override
+  String get localModeSwitchToLocal => 'Switch to local-only mode';
+
+  @override
+  String get navLocalOverview => 'Overview';
+
+  @override
+  String get navLocalImport => 'Import';
+
+  @override
+  String get wechatImportTitle => 'Import WeChat Bill';
+
+  @override
+  String get wechatImportSelectFile => 'Choose WeChat Bill (CSV / XLSX)';
+
+  @override
+  String get wechatImportSelectFileHint =>
+      'WeChat-exported .csv or .xlsx. UTF-8 and GBK/GB18030 detected automatically.';
+
+  @override
+  String get wechatImportTargetAccount => 'Target Account';
+
+  @override
+  String get wechatImportAccountSwitch => 'Change';
+
+  @override
+  String get wechatImportGuideTitle => 'How do I export a bill from WeChat?';
+
+  @override
+  String get wechatImportGuideStep1 =>
+      '1. WeChat → Me → Services → Wallet → Bills';
+
+  @override
+  String get wechatImportGuideStep2 =>
+      '2. Top-right “Common Questions” → Download bill';
+
+  @override
+  String get wechatImportGuideStep3 =>
+      '3. Choose “For personal reconciliation” and save the file to your phone';
+
+  @override
+  String get wechatImportHistoryHeader => 'Import History & Batch Revert';
+
+  @override
+  String wechatImportBatchSummary(int inserted, int skipped, int refunds) {
+    return '$inserted added · $skipped skipped · $refunds refunds';
+  }
+
+  @override
+  String get wechatImportBatchRevert => 'Revert';
+
+  @override
+  String get wechatImportBatchReverted => 'Reverted';
+
+  @override
+  String get wechatImportBatchRevertTitle => 'Revert this import?';
+
+  @override
+  String wechatImportBatchRevertConfirm(int count) {
+    return 'This will delete $count newly imported records in this batch. Historical batches and manually created transactions will not be affected. You can re-import the same file afterwards.';
+  }
+
+  @override
+  String wechatImportBatchRevertConfirmWithModified(
+      int count, int modifiedCount) {
+    return 'This will delete $count newly imported records in this batch (including $modifiedCount records you manually edited). Historical batches and manually created transactions will not be affected. You can re-import the same file afterwards.';
+  }
+
+  @override
+  String wechatImportBatchRevertModifiedWarning(int count) {
+    return 'The $count categories/notes you edited will also be deleted (remembered merchant rules are kept).';
+  }
+
+  @override
+  String get wechatImportBatchRevertAction => 'Revert batch';
+
+  @override
+  String wechatImportBatchRevertDone(int count) {
+    return 'Reverted $count records';
+  }
+
+  @override
+  String get wechatImportBatchRevertFailed =>
+      'Revert failed. No records were deleted.';
+
+  @override
+  String get wechatImportHistoryEmpty => 'No WeChat bills imported yet';
+
+  @override
+  String get wechatImportHistoryEmptySubtitle =>
+      'Tap the button above to pick a CSV or XLSX downloaded from WeChat. You can review duplicates before committing.';
+
+  @override
+  String get wechatImportErrorHeaderNotFound =>
+      'This does not look like a WeChat bill (missing columns such as transaction time, type or counterparty). Re-export it from WeChat.';
+
+  @override
+  String get wechatImportErrorLegacyXls =>
+      'This file is password protected or an old .xls workbook. Use the original CSV or an unencrypted XLSX exported by WeChat.';
+
+  @override
+  String get wechatImportErrorPermission =>
+      'No permission to read files. Allow document access in the system dialog and try again.';
+
+  @override
+  String get wechatImportErrorGeneric =>
+      'Could not read this file. Please try another export.';
+
+  @override
+  String get wechatImportParsing => 'Parsing and checking duplicates…';
+
+  @override
+  String get wechatImportPreviewTitle => 'Import Preview & Dedup';
+
+  @override
+  String get wechatImportPreviewNetExpense => 'Net expense';
+
+  @override
+  String get wechatImportPreviewIncome => 'Income';
+
+  @override
+  String get wechatImportPreviewNetSavings => 'Net balance';
+
+  @override
+  String wechatImportPreviewRefundCount(int count) {
+    return '$count refund offsets';
+  }
+
+  @override
+  String wechatImportPreviewRefundExcess(String amount) {
+    return 'Net refund inflow of $amount this period (original spend in an earlier period)';
+  }
+
+  @override
+  String wechatImportPreviewTransferCount(int count) {
+    return '$count neutral/internal transfers excluded from spending';
+  }
+
+  @override
+  String wechatImportPreviewErrorBanner(int count) {
+    return '$count rows could not be parsed. Tap to review.';
+  }
+
+  @override
+  String wechatImportPreviewDuplicateFileWarning(String date) {
+    return 'This file was already imported on $date. Rows with the same transaction IDs will be skipped.';
+  }
+
+  @override
+  String wechatImportFilterNew(int count) {
+    return 'New ($count)';
+  }
+
+  @override
+  String wechatImportFilterSkipped(int count) {
+    return 'Skipped ($count)';
+  }
+
+  @override
+  String wechatImportFilterRefund(int count) {
+    return 'Refunds ($count)';
+  }
+
+  @override
+  String wechatImportFilterError(int count) {
+    return 'Errors ($count)';
+  }
+
+  @override
+  String wechatImportConfirmCommit(int count) {
+    return 'Confirm Import ($count)';
+  }
+
+  @override
+  String get wechatImportConfirmNothing => 'Nothing to import (0)';
+
+  @override
+  String wechatImportCommitFooter(int count, int refunds, int skipped) {
+    return '$count will be added ($refunds refunds, $skipped skipped)';
+  }
+
+  @override
+  String get wechatImportCommitting => 'Writing to your local ledger…';
+
+  @override
+  String wechatImportCommitDone(int count) {
+    return 'Imported $count records';
+  }
+
+  @override
+  String get wechatImportCommitFailed =>
+      'Could not write to your local ledger. Nothing was saved, please retry.';
+
+  @override
+  String get wechatImportDuplicateReason =>
+      'Transaction ID already exists; kept existing category without overwriting';
+
+  @override
+  String get wechatImportDuplicateProtectedReason =>
+      'Transaction ID already exists; your manual edits were kept';
+
+  @override
+  String get wechatImportZeroAmountIgnored =>
+      'Ignored (¥0.00): zero-amount transaction skipped';
+
+  @override
+  String get wechatImportInTransitReason =>
+      'Payment not completed yet, skipped';
+
+  @override
+  String get wechatImportStatusSkipped => 'Skipped';
+
+  @override
+  String get wechatImportStatusZero => 'Ignored (zero amount)';
+
+  @override
+  String get wechatImportStatusInTransit => 'Not completed';
+
+  @override
+  String get wechatImportStatusRefund => 'Refund offset';
+
+  @override
+  String get wechatImportStatusError => 'Unparsable';
+
+  @override
+  String get wechatImportStatusMerchantRule => 'Merchant memory';
+
+  @override
+  String wechatImportRowErrorTitle(int row) {
+    return 'Line $row · skipped';
+  }
+
+  @override
+  String wechatImportRowRawSummary(String summary) {
+    return 'Original: $summary';
+  }
+
+  @override
+  String get wechatImportEmptyFilterNew => 'No new records to add';
+
+  @override
+  String get wechatImportEmptyFilterSkipped =>
+      'No duplicates or ignored records';
+
+  @override
+  String get wechatImportEmptyFilterRefund => 'No refunds in this file';
+
+  @override
+  String get wechatImportEmptyFilterError =>
+      'Every row parsed successfully, no errors';
+
+  @override
+  String get wechatImportAllErrors =>
+      'No valid rows could be parsed. Check the reasons below.';
+
+  @override
+  String get localCashFlowTitle => 'Monthly Cash Flow';
+
+  @override
+  String get localCashFlowNetBalance => 'Net balance';
+
+  @override
+  String get localCashFlowTotalIncome => 'Total income';
+
+  @override
+  String get localCashFlowTotalExpenses => 'Total expenses';
+
+  @override
+  String localCashFlowRefundOffsetNotice(String amount, int count) {
+    return 'Includes $amount of refunds, already offset against spending; $count internal transfers excluded';
+  }
+
+  @override
+  String localCashFlowRefundExcessNotice(String amount) {
+    return 'Net refund inflow of $amount this period (original spend in an earlier period)';
+  }
+
+  @override
+  String get localCashFlowNoNetExpense =>
+      'No net spending this period. Switch to Income or review refund records.';
+
+  @override
+  String localCashFlowEmptyTitle(String month) {
+    return 'No records in $month';
+  }
+
+  @override
+  String get localCashFlowEmptySubtitle =>
+      'Import a WeChat bill to see real income, spending and category shares.';
+
+  @override
+  String get localCashFlowLoadFailed => 'Could not load your statistics';
+
+  @override
+  String localCashFlowCategoryTransactions(int count) {
+    return '$count transactions';
+  }
+
+  @override
+  String localCashFlowDrillDownTitle(String category) {
+    return '$category';
+  }
+
+  @override
+  String get localCashFlowDrillDownEmpty => 'No transactions in this category';
+
+  @override
+  String get localLedgerTitle => 'All Transactions';
+
+  @override
+  String get localLedgerSearchHint => 'Search merchant, note or transaction ID';
+
+  @override
+  String get localLedgerEmpty => 'No transactions yet';
+
+  @override
+  String get localLedgerLoadFailed => 'Could not load transactions';
+
+  @override
+  String get localLedgerLoadMore => 'Load more';
+
+  @override
+  String get localMoreImportRules => 'Merchant Rules';
+
+  @override
+  String get localMoreImportRulesSubtitle =>
+      'Categories remembered per merchant';
+
+  @override
+  String get localMoreServer => 'Connect Sure Server';
+
+  @override
+  String get localMoreServerSubtitle =>
+      'Sync across devices with your own server';
+
+  @override
+  String get txDetailTitle => 'Transaction & Category';
+
+  @override
+  String get txDetailCurrentCategory => 'Current category';
+
+  @override
+  String get txDetailChangeCategory => 'Change';
+
+  @override
+  String get txDetailTime => 'Time';
+
+  @override
+  String get txDetailProduct => 'Description';
+
+  @override
+  String get txDetailPaymentMethod => 'Payment method';
+
+  @override
+  String get txDetailType => 'Type';
+
+  @override
+  String get txDetailStatus => 'Status';
+
+  @override
+  String get txDetailExternalId => 'WeChat transaction ID';
+
+  @override
+  String get txDetailNotes => 'Notes';
+
+  @override
+  String get txDetailEditNotes => 'Edit';
+
+  @override
+  String get txDetailCopyId => 'Copy transaction ID';
+
+  @override
+  String get txDetailIdCopied => 'Transaction ID copied';
+
+  @override
+  String get txDetailModifyCategory => 'Change category';
+
+  @override
+  String get txDetailRememberMerchant =>
+      'Remember this merchant for future imports';
+
+  @override
+  String txDetailRememberMerchantHint(String merchant, String category) {
+    return 'Future imports from “$merchant” will default to “$category”';
+  }
+
+  @override
+  String get txDetailRememberUnavailable =>
+      'This transaction has no usable merchant name, so no rule can be remembered.';
+
+  @override
+  String get txDetailTransferNotice =>
+      'Categorized as an internal transfer, this amount will be excluded from monthly income and spending.';
+
+  @override
+  String get txDetailSaveCategory => 'Save category';
+
+  @override
+  String txDetailSaved(String category) {
+    return 'Updated to “$category”; future imports of this merchant will be categorized automatically';
+  }
+
+  @override
+  String get txDetailSaveFailed => 'Save failed, please retry';
+
+  @override
+  String get txDetailStatusManualLocked => 'Manually edited';
+
+  @override
+  String get txDetailStatusMerchantRule => 'Merchant memory';
+
+  @override
+  String get txDetailStatusKeywordRule => 'Auto-categorized';
+
+  @override
+  String get txDetailStatusUnclassified => 'Uncategorized';
+
+  @override
+  String get txDetailEmptyValue => '—';
+
+  @override
+  String get wechatImportSelectFileButton => 'Choose Bill File';
+
+  @override
+  String get wechatImportPickerTitle => 'Choose a local WeChat bill file';
+
+  @override
+  String get localCashFlowCategoryTotal => 'Total in categories';
+
+  @override
+  String localCashFlowUnattributedRefund(String amount) {
+    return '$amount of refunds matched no purchase and is deducted from total expenses, not from any category';
+  }
 }

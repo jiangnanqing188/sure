@@ -13,7 +13,7 @@ class SyncStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (syncStatus == SyncStatus.synced) {
+    if (syncStatus == SyncStatus.synced || syncStatus == SyncStatus.localOnly) {
       return const SizedBox.shrink();
     }
 
@@ -42,6 +42,7 @@ class SyncStatusBadge extends StatelessWidget {
         semanticsLabel = 'Sync failed';
         break;
       case SyncStatus.synced:
+      case SyncStatus.localOnly:
         return const SizedBox.shrink();
     }
 

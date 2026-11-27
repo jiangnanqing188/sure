@@ -7,6 +7,8 @@ class PreferencesService {
   static const _showCategoryFilterKey = 'dashboard_show_category_filter';
   static const _themeModeKey = 'theme_mode';
   static const _moneyHiddenKey = 'privacy_money_hidden';
+  static const _localOnlyModeKey = 'local_only_mode';
+  static const _serverModeKey = 'server_mode_selected';
 
   static PreferencesService? _instance;
   SharedPreferences? _prefs;
@@ -80,5 +82,31 @@ class PreferencesService {
   Future<void> setThemeMode(String mode) async {
     final prefs = await _preferences;
     await prefs.setString(_themeModeKey, mode);
+  }
+
+  /// Whether the app is running in standalone Android local-only mode.
+  Future<bool> getLocalOnlyMode() async {
+    final prefs = await _preferences;
+    return prefs.getBool(_localOnlyModeKey) ?? false;
+  }
+
+  Future<void> setLocalOnlyMode(bool value) async {
+    final prefs = await _preferences;
+    await prefs.setBool(_localOnlyModeKey, value);
+  }
+
+  /// Whether the user explicitly chose the server path.
+  ///
+  /// `ApiConfig.initialize` seeds a default URL on first launch, so a stored URL
+  /// cannot tell "the user picked a server" from "nothing was chosen yet". This
+  /// explicit flag is what keeps the local-mode entry screen reachable.
+  Future<bool> getServerModeSelected() async {
+    final prefs = await _preferences;
+    return prefs.getBool(_serverModeKey) ?? false;
+  }
+
+  Future<void> setServerModeSelected(bool value) async {
+    final prefs = await _preferences;
+    await prefs.setBool(_serverModeKey, value);
   }
 }

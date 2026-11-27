@@ -7,6 +7,7 @@ import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
 import 'app_localizations_sv.dart';
+import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -63,7 +64,7 @@ import 'app_localizations_sv.dart';
 /// property.
 abstract class AppLocalizations {
   AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -86,16 +87,17 @@ abstract class AppLocalizations {
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('sv'),
+    Locale('zh')
   ];
 
   /// Application title shown in the OS task switcher.
@@ -2545,6 +2547,811 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t check whether this transaction is split. Please try again.'**
   String get transactionsListSplitStatusUnknown;
+
+  /// Title on the local-only mode entry screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Sure Personal Finance'**
+  String get localModeEntryTitle;
+
+  /// Subtitle on the local-only mode entry screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline local ledger, WeChat bill dedup and category insights'**
+  String get localModeEntrySubtitle;
+
+  /// Badge marking the recommended local-only option.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get localModeRecommendedBadge;
+
+  /// Title of the recommended local-only card.
+  ///
+  /// In en, this message translates to:
+  /// **'Local-Only Mode'**
+  String get localModeRecommendedTitle;
+
+  /// Feature bullet on the local-only card.
+  ///
+  /// In en, this message translates to:
+  /// **'Import WeChat bills (CSV / XLSX)'**
+  String get localModeFeatureImport;
+
+  /// Feature bullet on the local-only card.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate checks before import, manual edits never overwritten'**
+  String get localModeFeatureDedup;
+
+  /// Feature bullet on the local-only card.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-categorized spending, real income and expenses by month'**
+  String get localModeFeatureCategory;
+
+  /// Primary button entering local-only mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Local Ledger'**
+  String get localModeEnterButton;
+
+  /// Primary button when local data already exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue Local Ledger'**
+  String get localModeContinueButton;
+
+  /// Title of the secondary server card.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to your Sure server'**
+  String get localModeConnectServerTitle;
+
+  /// Subtitle of the secondary server card.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have a server address and account? Sync across devices.'**
+  String get localModeConnectServerSubtitle;
+
+  /// Secondary button opening server configuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure Server & Sign In'**
+  String get localModeConnectServerButton;
+
+  /// Footer privacy promise on the entry screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Zero telemetry · Zero network calls · Bills stay on your phone'**
+  String get localModePrivacyFooter;
+
+  /// Inline error on the entry screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Local database could not be initialized. Check free storage and try again.'**
+  String get localModeInitFailed;
+
+  /// Chip in the top bar showing local-only mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Mode'**
+  String get localModeBadge;
+
+  /// Action to leave local-only mode for a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Sure server'**
+  String get localModeSwitchToServer;
+
+  /// Action to enter local-only mode from settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to local-only mode'**
+  String get localModeSwitchToLocal;
+
+  /// Bottom navigation label for the local overview tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get navLocalOverview;
+
+  /// Bottom navigation label for the WeChat import tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get navLocalImport;
+
+  /// Title of the WeChat bill import screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Import WeChat Bill'**
+  String get wechatImportTitle;
+
+  /// Primary button that opens the file picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose WeChat Bill (CSV / XLSX)'**
+  String get wechatImportSelectFile;
+
+  /// Helper text under the file picker button.
+  ///
+  /// In en, this message translates to:
+  /// **'WeChat-exported .csv or .xlsx. UTF-8 and GBK/GB18030 detected automatically.'**
+  String get wechatImportSelectFileHint;
+
+  /// Label of the target account row.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Account'**
+  String get wechatImportTargetAccount;
+
+  /// Action label to change the target account.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get wechatImportAccountSwitch;
+
+  /// Collapsible guide title.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I export a bill from WeChat?'**
+  String get wechatImportGuideTitle;
+
+  /// Export guide step.
+  ///
+  /// In en, this message translates to:
+  /// **'1. WeChat → Me → Services → Wallet → Bills'**
+  String get wechatImportGuideStep1;
+
+  /// Export guide step.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Top-right “Common Questions” → Download bill'**
+  String get wechatImportGuideStep2;
+
+  /// Export guide step.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Choose “For personal reconciliation” and save the file to your phone'**
+  String get wechatImportGuideStep3;
+
+  /// Header of the import history group.
+  ///
+  /// In en, this message translates to:
+  /// **'Import History & Batch Revert'**
+  String get wechatImportHistoryHeader;
+
+  /// One-line summary of an import batch.
+  ///
+  /// In en, this message translates to:
+  /// **'{inserted} added · {skipped} skipped · {refunds} refunds'**
+  String wechatImportBatchSummary(int inserted, int skipped, int refunds);
+
+  /// Revert button on an active batch.
+  ///
+  /// In en, this message translates to:
+  /// **'Revert'**
+  String get wechatImportBatchRevert;
+
+  /// Badge on a reverted batch.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverted'**
+  String get wechatImportBatchReverted;
+
+  /// Title of the revert confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Revert this import?'**
+  String get wechatImportBatchRevertTitle;
+
+  /// Revert confirmation body.
+  ///
+  /// In en, this message translates to:
+  /// **'This will delete {count} newly imported records in this batch. Historical batches and manually created transactions will not be affected. You can re-import the same file afterwards.'**
+  String wechatImportBatchRevertConfirm(int count);
+
+  /// Revert confirmation body when the batch contains manual edits.
+  ///
+  /// In en, this message translates to:
+  /// **'This will delete {count} newly imported records in this batch (including {modifiedCount} records you manually edited). Historical batches and manually created transactions will not be affected. You can re-import the same file afterwards.'**
+  String wechatImportBatchRevertConfirmWithModified(
+      int count, int modifiedCount);
+
+  /// Warning banner inside the revert dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'The {count} categories/notes you edited will also be deleted (remembered merchant rules are kept).'**
+  String wechatImportBatchRevertModifiedWarning(int count);
+
+  /// Destructive confirm button in the revert dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Revert batch'**
+  String get wechatImportBatchRevertAction;
+
+  /// Snackbar after reverting a batch.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverted {count} records'**
+  String wechatImportBatchRevertDone(int count);
+
+  /// Snackbar when reverting fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Revert failed. No records were deleted.'**
+  String get wechatImportBatchRevertFailed;
+
+  /// Empty state title of the import history.
+  ///
+  /// In en, this message translates to:
+  /// **'No WeChat bills imported yet'**
+  String get wechatImportHistoryEmpty;
+
+  /// Empty state subtitle of the import history.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the button above to pick a CSV or XLSX downloaded from WeChat. You can review duplicates before committing.'**
+  String get wechatImportHistoryEmptySubtitle;
+
+  /// Error when the CSV header cannot be found.
+  ///
+  /// In en, this message translates to:
+  /// **'This does not look like a WeChat bill (missing columns such as transaction time, type or counterparty). Re-export it from WeChat.'**
+  String get wechatImportErrorHeaderNotFound;
+
+  /// Error for legacy or encrypted workbooks.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is password protected or an old .xls workbook. Use the original CSV or an unencrypted XLSX exported by WeChat.'**
+  String get wechatImportErrorLegacyXls;
+
+  /// Error when the file picker is denied.
+  ///
+  /// In en, this message translates to:
+  /// **'No permission to read files. Allow document access in the system dialog and try again.'**
+  String get wechatImportErrorPermission;
+
+  /// Generic parse failure message.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this file. Please try another export.'**
+  String get wechatImportErrorGeneric;
+
+  /// Loading label while building the preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Parsing and checking duplicates…'**
+  String get wechatImportParsing;
+
+  /// Title of the preview screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Preview & Dedup'**
+  String get wechatImportPreviewTitle;
+
+  /// Summary label for net expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Net expense'**
+  String get wechatImportPreviewNetExpense;
+
+  /// Summary label for income.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get wechatImportPreviewIncome;
+
+  /// Summary label for net balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Net balance'**
+  String get wechatImportPreviewNetSavings;
+
+  /// Summary hint counting refunds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} refund offsets'**
+  String wechatImportPreviewRefundCount(int count);
+
+  /// Shown when refunds exceed gross expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Net refund inflow of {amount} this period (original spend in an earlier period)'**
+  String wechatImportPreviewRefundExcess(String amount);
+
+  /// Shown when neutral transfers were excluded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} neutral/internal transfers excluded from spending'**
+  String wechatImportPreviewTransferCount(int count);
+
+  /// Red banner above the list when errors exist.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rows could not be parsed. Tap to review.'**
+  String wechatImportPreviewErrorBanner(int count);
+
+  /// Warning when the same file was imported before.
+  ///
+  /// In en, this message translates to:
+  /// **'This file was already imported on {date}. Rows with the same transaction IDs will be skipped.'**
+  String wechatImportPreviewDuplicateFileWarning(String date);
+
+  /// Preview filter chip for new records.
+  ///
+  /// In en, this message translates to:
+  /// **'New ({count})'**
+  String wechatImportFilterNew(int count);
+
+  /// Preview filter chip for duplicates, zero-amount and in-transit rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped ({count})'**
+  String wechatImportFilterSkipped(int count);
+
+  /// Preview filter chip for refunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunds ({count})'**
+  String wechatImportFilterRefund(int count);
+
+  /// Preview filter chip for unparsable rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors ({count})'**
+  String wechatImportFilterError(int count);
+
+  /// Bottom bar primary action.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Import ({count})'**
+  String wechatImportConfirmCommit(int count);
+
+  /// Bottom bar primary action when nothing can be committed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to import (0)'**
+  String get wechatImportConfirmNothing;
+
+  /// Summary line above the bottom bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} will be added ({refunds} refunds, {skipped} skipped)'**
+  String wechatImportCommitFooter(int count, int refunds, int skipped);
+
+  /// Loading label while committing.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing to your local ledger…'**
+  String get wechatImportCommitting;
+
+  /// Snackbar after a successful commit.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {count} records'**
+  String wechatImportCommitDone(int count);
+
+  /// Error when the commit transaction fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not write to your local ledger. Nothing was saved, please retry.'**
+  String get wechatImportCommitFailed;
+
+  /// Reason shown on a skipped duplicate row.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID already exists; kept existing category without overwriting'**
+  String get wechatImportDuplicateReason;
+
+  /// Reason shown when the existing row has manual edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID already exists; your manual edits were kept'**
+  String get wechatImportDuplicateProtectedReason;
+
+  /// Reason shown on a zero-amount row.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored (¥0.00): zero-amount transaction skipped'**
+  String get wechatImportZeroAmountIgnored;
+
+  /// Reason shown on an in-transit row.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment not completed yet, skipped'**
+  String get wechatImportInTransitReason;
+
+  /// Badge on a skipped row.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get wechatImportStatusSkipped;
+
+  /// Badge on a zero-amount row.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored (zero amount)'**
+  String get wechatImportStatusZero;
+
+  /// Badge on an in-transit row.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completed'**
+  String get wechatImportStatusInTransit;
+
+  /// Badge on a refund row.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund offset'**
+  String get wechatImportStatusRefund;
+
+  /// Badge on an error row.
+  ///
+  /// In en, this message translates to:
+  /// **'Unparsable'**
+  String get wechatImportStatusError;
+
+  /// Badge when the category came from a merchant rule.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant memory'**
+  String get wechatImportStatusMerchantRule;
+
+  /// Title of an error row.
+  ///
+  /// In en, this message translates to:
+  /// **'Line {row} · skipped'**
+  String wechatImportRowErrorTitle(int row);
+
+  /// Raw row preview on an error row.
+  ///
+  /// In en, this message translates to:
+  /// **'Original: {summary}'**
+  String wechatImportRowRawSummary(String summary);
+
+  /// Empty state for the new tab.
+  ///
+  /// In en, this message translates to:
+  /// **'No new records to add'**
+  String get wechatImportEmptyFilterNew;
+
+  /// Empty state for the skipped tab.
+  ///
+  /// In en, this message translates to:
+  /// **'No duplicates or ignored records'**
+  String get wechatImportEmptyFilterSkipped;
+
+  /// Empty state for the refund tab.
+  ///
+  /// In en, this message translates to:
+  /// **'No refunds in this file'**
+  String get wechatImportEmptyFilterRefund;
+
+  /// Empty state for the error tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Every row parsed successfully, no errors'**
+  String get wechatImportEmptyFilterError;
+
+  /// Shown when every row failed.
+  ///
+  /// In en, this message translates to:
+  /// **'No valid rows could be parsed. Check the reasons below.'**
+  String get wechatImportAllErrors;
+
+  /// Title of the local monthly cash flow screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Cash Flow'**
+  String get localCashFlowTitle;
+
+  /// Label for the net balance figure.
+  ///
+  /// In en, this message translates to:
+  /// **'Net balance'**
+  String get localCashFlowNetBalance;
+
+  /// Label for total income.
+  ///
+  /// In en, this message translates to:
+  /// **'Total income'**
+  String get localCashFlowTotalIncome;
+
+  /// Label for total expenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Total expenses'**
+  String get localCashFlowTotalExpenses;
+
+  /// Refund/transfer notice under the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes {amount} of refunds, already offset against spending; {count} internal transfers excluded'**
+  String localCashFlowRefundOffsetNotice(String amount, int count);
+
+  /// Shown when refunds exceed gross expense.
+  ///
+  /// In en, this message translates to:
+  /// **'Net refund inflow of {amount} this period (original spend in an earlier period)'**
+  String localCashFlowRefundExcessNotice(String amount);
+
+  /// Empty state for the expense ranking.
+  ///
+  /// In en, this message translates to:
+  /// **'No net spending this period. Switch to Income or review refund records.'**
+  String get localCashFlowNoNetExpense;
+
+  /// Empty state title for the month.
+  ///
+  /// In en, this message translates to:
+  /// **'No records in {month}'**
+  String localCashFlowEmptyTitle(String month);
+
+  /// Empty state subtitle for the month.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a WeChat bill to see real income, spending and category shares.'**
+  String get localCashFlowEmptySubtitle;
+
+  /// Error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your statistics'**
+  String get localCashFlowLoadFailed;
+
+  /// Subtitle showing the transaction count of a category.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} transactions'**
+  String localCashFlowCategoryTransactions(int count);
+
+  /// Title of the category drill-down screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{category}'**
+  String localCashFlowDrillDownTitle(String category);
+
+  /// Empty state of the drill-down screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions in this category'**
+  String get localCashFlowDrillDownEmpty;
+
+  /// Title of the local ledger list.
+  ///
+  /// In en, this message translates to:
+  /// **'All Transactions'**
+  String get localLedgerTitle;
+
+  /// Search field hint in the ledger.
+  ///
+  /// In en, this message translates to:
+  /// **'Search merchant, note or transaction ID'**
+  String get localLedgerSearchHint;
+
+  /// Empty state of the ledger.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet'**
+  String get localLedgerEmpty;
+
+  /// Error state of the ledger.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load transactions'**
+  String get localLedgerLoadFailed;
+
+  /// Button to load more ledger rows.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get localLedgerLoadMore;
+
+  /// More tab entry for merchant rules.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant Rules'**
+  String get localMoreImportRules;
+
+  /// Subtitle of the merchant rules entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories remembered per merchant'**
+  String get localMoreImportRulesSubtitle;
+
+  /// More tab entry to connect a server.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Sure Server'**
+  String get localMoreServer;
+
+  /// Subtitle of the server entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync across devices with your own server'**
+  String get localMoreServerSubtitle;
+
+  /// Title of the transaction detail sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction & Category'**
+  String get txDetailTitle;
+
+  /// Row label for the current category.
+  ///
+  /// In en, this message translates to:
+  /// **'Current category'**
+  String get txDetailCurrentCategory;
+
+  /// Action opening the category picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get txDetailChangeCategory;
+
+  /// Row label for the transaction time.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get txDetailTime;
+
+  /// Row label for the product description.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get txDetailProduct;
+
+  /// Row label for the payment method.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get txDetailPaymentMethod;
+
+  /// Row label for the raw WeChat transaction type.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get txDetailType;
+
+  /// Row label for the raw WeChat status.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get txDetailStatus;
+
+  /// Row label for the WeChat transaction id.
+  ///
+  /// In en, this message translates to:
+  /// **'WeChat transaction ID'**
+  String get txDetailExternalId;
+
+  /// Row label for notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get txDetailNotes;
+
+  /// Action to edit notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get txDetailEditNotes;
+
+  /// Semantics label of the copy button.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy transaction ID'**
+  String get txDetailCopyId;
+
+  /// Snackbar after copying the id.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction ID copied'**
+  String get txDetailIdCopied;
+
+  /// Section title of the category picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category'**
+  String get txDetailModifyCategory;
+
+  /// Label of the remember-merchant checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember this merchant for future imports'**
+  String get txDetailRememberMerchant;
+
+  /// Hint under the remember-merchant checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Future imports from “{merchant}” will default to “{category}”'**
+  String txDetailRememberMerchantHint(String merchant, String category);
+
+  /// Hint when the merchant cannot be normalized.
+  ///
+  /// In en, this message translates to:
+  /// **'This transaction has no usable merchant name, so no rule can be remembered.'**
+  String get txDetailRememberUnavailable;
+
+  /// Notice when switching to the internal transfer category.
+  ///
+  /// In en, this message translates to:
+  /// **'Categorized as an internal transfer, this amount will be excluded from monthly income and spending.'**
+  String get txDetailTransferNotice;
+
+  /// Primary button of the detail sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save category'**
+  String get txDetailSaveCategory;
+
+  /// Snackbar after saving a category.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated to “{category}”; future imports of this merchant will be categorized automatically'**
+  String txDetailSaved(String category);
+
+  /// Inline error in the detail sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Save failed, please retry'**
+  String get txDetailSaveFailed;
+
+  /// Category source badge for manual edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Manually edited'**
+  String get txDetailStatusManualLocked;
+
+  /// Category source badge for merchant rules.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant memory'**
+  String get txDetailStatusMerchantRule;
+
+  /// Category source badge for keyword classification.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-categorized'**
+  String get txDetailStatusKeywordRule;
+
+  /// Category source badge when no category was inferred.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncategorized'**
+  String get txDetailStatusUnclassified;
+
+  /// Placeholder for an empty detail value.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get txDetailEmptyValue;
+
+  /// Primary button that opens the file picker (short enough for 360dp).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Bill File'**
+  String get wechatImportSelectFileButton;
+
+  /// Title of the file-picker card.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a local WeChat bill file'**
+  String get wechatImportPickerTitle;
+
+  /// Module 1 local cash flow donut label/notice.
+  ///
+  /// In en, this message translates to:
+  /// **'Total in categories'**
+  String get localCashFlowCategoryTotal;
+
+  /// Module 1 local cash flow donut label/notice.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} of refunds matched no purchase and is deducted from total expenses, not from any category'**
+  String localCashFlowUnattributedRefund(String amount);
 }
 
 class _AppLocalizationsDelegate
@@ -2558,7 +3365,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'sv'].contains(locale.languageCode);
+      <String>['en', 'sv', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -2571,12 +3378,13 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsEn();
     case 'sv':
       return AppLocalizationsSv();
+    case 'zh':
+      return AppLocalizationsZh();
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }
