@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/auto_capture_models.dart';
+import '../models/wechat_bill_models.dart';
 import '../providers/privacy_provider.dart';
 import '../providers/theme_provider.dart';
+import '../services/android_auto_capture_service.dart';
+import '../services/log_service.dart';
 import '../services/preferences_service.dart';
+import '../services/wechat_import_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
@@ -12,10 +19,12 @@ import '../widgets/sure_card.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_logo.dart';
+import 'auto_capture_screen.dart';
 import 'local_cash_flow_screen.dart';
 import 'local_ledger_screen.dart';
 import 'local_merchant_rules_screen.dart';
 import 'log_viewer_screen.dart';
+import 'wechat_import_preview_screen.dart';
 import 'wechat_import_screen.dart';
 
 /// Local-only shell: three destinations (Overview / Import / More) with the
@@ -38,9 +47,97 @@ class LocalMainNavigationScreen extends StatefulWidget {
       _LocalMainNavigationScreenState();
 }
 
-class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen> {
+class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen>
+    with WidgetsBindingObserver {
   late int _currentIndex = widget.initialIndex;
   final _cashFlowKey = GlobalKey<LocalCashFlowScreenState>();
+  final _wechatImportService = WechatImportService();
+  StreamSubscription<SharedBillPayload>? _sharedFileSub;
+  StreamSubscription<NotificationIngestResult>? _ingestSub;
+  bool _handlingSharedFile = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final autoCapture = AndroidAutoCaptureService.instance;
+    autoCapture.attachNativeListeners();
+    _sharedFileSub = autoCapture.sharedFileStream.listen(_handleSharedBill);
+    _ingestSub = autoCapture.ingestStream.listen((result) {
+      if (result.insertedCount > 0 && mounted) {
+        _cashFlowKey.currentState?.reload();
+      }
+    });
+    unawaited(_bootstrapAutoCapture());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _sharedFileSub?.cancel();
+    _ingestSub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_drainNativeNotifications());
+    }
+  }
+
+  Future<void> _bootstrapAutoCapture() async {
+    await _drainNativeNotifications();
+    final pending =
+        await AndroidAutoCaptureService.instance.consumePendingSharedFile();
+    if (pending != null && mounted) {
+      await _handleSharedBill(pending);
+    }
+  }
+
+  Future<void> _drainNativeNotifications() async {
+    final result =
+        await AndroidAutoCaptureService.instance.drainAndIngestNativeQueue();
+    if (result.insertedCount > 0 && mounted) {
+      _cashFlowKey.currentState?.reload();
+    }
+  }
+
+  Future<void> _handleSharedBill(SharedBillPayload payload) async {
+    if (_handlingSharedFile || !mounted) return;
+    _handlingSharedFile = true;
+    try {
+      final preview = await _wechatImportService.buildPreview(
+        bytes: payload.bytes,
+        fileName: payload.name,
+      );
+      if (!mounted) return;
+      final committed = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => WechatImportPreviewScreen(
+            preview: preview,
+            importService: _wechatImportService,
+          ),
+        ),
+      );
+      if (committed == true && mounted) {
+        _cashFlowKey.currentState?.reload();
+      }
+    } on WechatParseException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      LogService.instance.warning(
+        'AutoCapture',
+        'Shared bill import failed: ${e.runtimeType}',
+      );
+    } finally {
+      _handlingSharedFile = false;
+    }
+  }
 
   void _select(int index) {
     setState(() => _currentIndex = index);
@@ -209,6 +306,18 @@ class _LocalMoreTab extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (_) => const LocalMerchantRulesScreen(),
+                  ),
+                ),
+              ),
+              SureListRow(
+                leading: _iconBadge(context, SureIcons.smartphone),
+                title: 'Android 自动记账采集',
+                subtitle: '通知栏实时监听 · 系统分享一键导入',
+                showChevron: true,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AutoCaptureScreen(),
                   ),
                 ),
               ),

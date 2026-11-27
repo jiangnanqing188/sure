@@ -8,6 +8,8 @@ class MerchantNormalizer {
 
   static const List<String> _channelPrefixes = [
     '微信支付-',
+    '财付通支付-',
+    '财付通-',
     '支付宝-',
     '美团订单-',
     '饿了么订单-',

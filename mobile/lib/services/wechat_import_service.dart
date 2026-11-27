@@ -167,10 +167,17 @@ class WechatImportService {
       nonDuplicateRows.add(row);
     }
 
-    // Step 3: Load categories & merchant rules, classify non-refunds first.
+    // Step 3: Load categories, merchant rules, and pending notification rows
+    // that can be upgraded in-place by formal WeChat bill rows (±10 min window).
     final categories = await _loadLocalCategories(db);
     final categoryById = {for (final c in categories) c.id: c};
     final merchantRules = await _loadMerchantRules(db);
+    final unalignedNotifyRows = await _loadWechatNotifyCandidates(
+      db: db,
+      accountId: accountId,
+      rows: nonDuplicateRows,
+    );
+    final claimedNotifyIds = <String>{};
 
     final newRecordItems = <WechatPreviewItem>[];
     final batchExpenseCandidates = <RefundExpenseCandidate>[];
@@ -180,6 +187,15 @@ class WechatImportService {
       if (row.isRefund) {
         pendingRefundRows.add(row);
         continue;
+      }
+
+      final alignedNotify = _matchUnalignedNotify(
+        row: row,
+        candidates: unalignedNotifyRows,
+        claimedIds: claimedNotifyIds,
+      );
+      if (alignedNotify != null) {
+        claimedNotifyIds.add(alignedNotify.localId);
       }
 
       final classification = ChineseKeywordClassifier.classify(
@@ -194,16 +210,34 @@ class WechatImportService {
         categoryById: categoryById,
       );
 
+      final keepManualCategory =
+          alignedNotify != null && (alignedNotify.userModifiedMask & 0x01) != 0;
+      final resolvedCategoryId = keepManualCategory
+          ? (alignedNotify.categoryId ?? classification.categoryId)
+          : classification.categoryId;
+      final resolvedCategoryName = keepManualCategory
+          ? (alignedNotify.categoryName ?? classification.categoryName)
+          : classification.categoryName;
+      final resolvedClassifySource =
+          keepManualCategory ? 'manual' : classification.classifySource;
+
+      final reason = alignedNotify != null
+          ? (keepManualCategory
+              ? '已对齐即时通知记录，将补全正式单号并保留您的手工分类（不重复记账）'
+              : '已对齐即时通知记录，将补全正式单号与详情（不重复记账）')
+          : (row.isInternalTransfer ? '内部资金互转，不计入收支' : '可新增入账');
+
       final item = WechatPreviewItem(
         status: PreviewItemStatus.newRecord,
         rowNumber: row.rowNumber,
         parsedRow: row,
         rawSummary: row.rawLineSummary,
-        reason: row.isInternalTransfer ? '内部资金互转，不计入收支' : '可新增入账',
-        categoryId: classification.categoryId,
-        categoryName: classification.categoryName,
-        classifySource: classification.classifySource,
-        matchedRuleId: classification.matchedRuleId,
+        reason: reason,
+        categoryId: resolvedCategoryId,
+        categoryName: resolvedCategoryName,
+        classifySource: resolvedClassifySource,
+        matchedRuleId: keepManualCategory ? null : classification.matchedRuleId,
+        alignedNotifyLocalId: alignedNotify?.localId,
       );
       newRecordItems.add(item);
 
@@ -217,9 +251,9 @@ class WechatImportService {
             normalizedMerchant: row.normalizedMerchant,
             merchantOrderId: row.merchantOrderId,
             rawStatus: row.rawStatus,
-            categoryId: classification.categoryId,
-            categoryName: classification.categoryName,
-            classifySource: classification.classifySource,
+            categoryId: resolvedCategoryId,
+            categoryName: resolvedCategoryName,
+            classifySource: resolvedClassifySource,
           ),
         );
       }
@@ -247,6 +281,15 @@ class WechatImportService {
         ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
 
       for (final refund in orderedRefunds) {
+        final alignedNotify = _matchUnalignedNotify(
+          row: refund,
+          candidates: unalignedNotifyRows,
+          claimedIds: claimedNotifyIds,
+        );
+        if (alignedNotify != null) {
+          claimedNotifyIds.add(alignedNotify.localId);
+        }
+
         final match = RefundMatcher.matchAndAllocate(
           refund: RefundMatchRequest(
             occurredAt: refund.occurredAt,
@@ -259,20 +302,36 @@ class WechatImportService {
           remainingRefundableByRefId: remainingByRefId,
         );
 
+        final keepManualCategory =
+            alignedNotify != null && (alignedNotify.userModifiedMask & 0x01) != 0;
+        final resolvedCatId = keepManualCategory
+            ? (alignedNotify.categoryId ??
+                match?.categoryId ??
+                LocalCategory.refundOffsetCategoryId)
+            : (match?.categoryId ?? LocalCategory.refundOffsetCategoryId);
+        final resolvedCatName = keepManualCategory
+            ? (alignedNotify.categoryName ??
+                match?.categoryName ??
+                LocalCategory.refundOffsetCategoryName)
+            : (match?.categoryName ?? LocalCategory.refundOffsetCategoryName);
+
         newRefundItems.add(
           WechatPreviewItem(
             status: PreviewItemStatus.newRefund,
             rowNumber: refund.rowNumber,
             parsedRow: refund,
             rawSummary: refund.rawLineSummary,
-            reason: match != null
-                ? '已关联原消费，冲抵「${match.categoryName}」支出'
-                : '未关联到原消费单，归入「退款冲抵」',
-            categoryId: match?.categoryId ?? LocalCategory.refundOffsetCategoryId,
-            categoryName:
-                match?.categoryName ?? LocalCategory.refundOffsetCategoryName,
-            classifySource: match?.classifySource ?? 'keyword_rule',
+            reason: alignedNotify != null
+                ? '已对齐即时退款通知，补全正式单号（不重复记账）'
+                : (match != null
+                    ? '已关联原消费，冲抵「${match.categoryName}」支出'
+                    : '未关联到原消费单，归入「退款冲抵」'),
+            categoryId: resolvedCatId,
+            categoryName: resolvedCatName,
+            classifySource:
+                keepManualCategory ? 'manual' : (match?.classifySource ?? 'keyword_rule'),
             refundRefId: match?.refundRefId,
+            alignedNotifyLocalId: alignedNotify?.localId,
           ),
         );
       }
@@ -370,8 +429,55 @@ class WechatImportService {
         'updated_at': nowIso,
       });
 
-      // 2. Insert row-by-row with ConflictAlgorithm.ignore (never replace).
+      // 2. Insert row-by-row with ConflictAlgorithm.ignore (never replace),
+      //    or upgrade an aligned `wechat_notify` row in place while preserving
+      //    any fields protected by `user_modified_mask`.
       for (final item in preview.commitItems) {
+        if (item.alignedNotifyLocalId != null) {
+          final upgraded = await _upgradeAlignedNotifyInTxn(
+            txn: txn,
+            notifyLocalId: item.alignedNotifyLocalId!,
+            item: item,
+            importBatchId: batchId,
+            nowIso: nowIso,
+          );
+          if (upgraded) {
+            actualInserted++;
+            if (item.matchedRuleId != null) {
+              ruleHitCounts[item.matchedRuleId!] =
+                  (ruleHitCounts[item.matchedRuleId!] ?? 0) + 1;
+            }
+            if (item.isRefund) {
+              insertedRefunds++;
+              refundOffsetCents += item.amountCents;
+            } else if (item.isInternalTransfer) {
+              insertedTransfers++;
+            } else if (item.nature == 'expense') {
+              grossExpenseCents += item.amountCents;
+              final parsedRow = item.parsedRow;
+              if (parsedRow != null && parsedRow.externalId.isNotEmpty) {
+                insertedExpenses.add(
+                  _CommittedExpenseRef(
+                    refId: parsedRow.externalId,
+                    occurredAt: parsedRow.occurredAt,
+                    createdAtIso: nowIso,
+                    amountCents: parsedRow.amountCents,
+                    normalizedMerchant: parsedRow.normalizedMerchant,
+                    merchantOrderId: parsedRow.merchantOrderId,
+                    rawStatus: parsedRow.rawStatus,
+                    categoryId: item.categoryId,
+                    categoryName: item.categoryName,
+                    classifySource: item.classifySource,
+                  ),
+                );
+              }
+            } else if (item.nature == 'income') {
+              totalIncomeCents += item.amountCents;
+            }
+            continue;
+          }
+        }
+
         final rowMap = item.toTransactionDbMap(
           localId: _uuid.v4(),
           accountId: preview.accountId,
@@ -1152,6 +1258,161 @@ class WechatImportService {
     return sums;
   }
 
+  Future<bool> _upgradeAlignedNotifyInTxn({
+    required Transaction txn,
+    required String notifyLocalId,
+    required WechatPreviewItem item,
+    required String importBatchId,
+    required String nowIso,
+  }) async {
+    final row = item.parsedRow;
+    if (row == null) return false;
+
+    final existingRows = await txn.query(
+      'transactions',
+      where: "local_id = ? AND source = 'wechat_notify'",
+      whereArgs: [notifyLocalId],
+      limit: 1,
+    );
+    if (existingRows.isEmpty) return false;
+
+    // Ensure the official external_id is not already present (idempotency guard).
+    final existingOfficial = await txn.query(
+      'transactions',
+      columns: ['local_id'],
+      where: 'account_id = ? AND source = ? AND external_id = ?',
+      whereArgs: [existingRows.first['account_id'], 'wechat', row.externalId],
+      limit: 1,
+    );
+    if (existingOfficial.isNotEmpty) return false;
+
+    final mask = (existingRows.first['user_modified_mask'] as num?)?.toInt() ?? 0;
+    final updates = <String, Object?>{
+      'source': 'wechat',
+      'external_id': row.externalId,
+      'merchant_order_id': row.merchantOrderId,
+      'payment_method': row.paymentMethod,
+      'raw_type': row.rawType,
+      'raw_status': row.rawStatus,
+      'product_desc': row.productDesc,
+      'occurred_at': row.occurredAtIso,
+      'date': row.date,
+      'import_batch_id': importBatchId,
+      'refund_ref_id': item.refundRefId,
+      'updated_at': nowIso,
+    };
+
+    if ((mask & OfflineTransaction.maskCategory) == 0) {
+      updates['category_id'] = item.categoryId;
+      updates['category_name'] = item.categoryName;
+      updates['classify_source'] = item.classifySource ?? 'unclassified';
+    }
+    if ((mask & OfflineTransaction.maskMerchant) == 0) {
+      updates['name'] = row.displayName;
+      updates['merchant_name'] = row.rawCounterparty;
+    }
+    if ((mask & OfflineTransaction.maskNotes) == 0 && row.notes != null) {
+      updates['notes'] = row.notes;
+    }
+    if ((mask & OfflineTransaction.maskAccountingFlags) == 0) {
+      updates['nature'] = row.nature;
+      updates['kind'] = row.kind;
+      updates['excluded'] = row.excluded ? 1 : 0;
+      updates['is_refund'] = row.isRefund ? 1 : 0;
+      updates['is_internal_transfer'] = row.isInternalTransfer ? 1 : 0;
+      updates['amount_decimal'] = row.amountDecimal;
+    }
+
+    final changed = await txn.update(
+      'transactions',
+      updates,
+      where: 'local_id = ?',
+      whereArgs: [notifyLocalId],
+    );
+    return changed > 0;
+  }
+
+  Future<List<_UnalignedNotifyCandidate>> _loadWechatNotifyCandidates({
+    required Database db,
+    required String accountId,
+    required List<WechatParsedRow> rows,
+  }) async {
+    if (rows.isEmpty) return const [];
+    var minTime = rows.first.occurredAt;
+    var maxTime = rows.first.occurredAt;
+    for (final r in rows) {
+      if (r.occurredAt.isBefore(minTime)) minTime = r.occurredAt;
+      if (r.occurredAt.isAfter(maxTime)) maxTime = r.occurredAt;
+    }
+    const window = Duration(minutes: 10);
+    final queryRows = await db.query(
+      'transactions',
+      columns: [
+        'local_id',
+        'occurred_at',
+        'date',
+        'amount_cents',
+        'nature',
+        'is_refund',
+        'category_id',
+        'category_name',
+        'user_modified_mask',
+      ],
+      where: "account_id = ? AND source = 'wechat_notify' "
+          "AND COALESCE(occurred_at, date || 'T00:00:00') >= ? "
+          "AND COALESCE(occurred_at, date || 'T00:00:00') <= ?",
+      whereArgs: [
+        accountId,
+        _formatIsoDateTime(minTime.subtract(window)),
+        _formatIsoDateTime(maxTime.add(window)),
+      ],
+    );
+
+    final result = <_UnalignedNotifyCandidate>[];
+    for (final r in queryRows) {
+      final occurredStr =
+          (r['occurred_at'] as String?) ?? '${r['date']}T00:00:00';
+      final dt = DateTime.tryParse(occurredStr);
+      final cents = (r['amount_cents'] as num?)?.toInt() ?? 0;
+      if (dt == null || cents <= 0) continue;
+      result.add(
+        _UnalignedNotifyCandidate(
+          localId: r['local_id'] as String,
+          occurredAt: dt,
+          amountCents: cents,
+          nature: r['nature'] as String,
+          isRefund: ((r['is_refund'] as num?)?.toInt() ?? 0) != 0,
+          categoryId: r['category_id'] as String?,
+          categoryName: r['category_name'] as String?,
+          userModifiedMask: (r['user_modified_mask'] as num?)?.toInt() ?? 0,
+        ),
+      );
+    }
+    return result;
+  }
+
+  _UnalignedNotifyCandidate? _matchUnalignedNotify({
+    required WechatParsedRow row,
+    required List<_UnalignedNotifyCandidate> candidates,
+    required Set<String> claimedIds,
+  }) {
+    const maxDelta = Duration(minutes: 10);
+    _UnalignedNotifyCandidate? best;
+    Duration? bestDiff;
+    for (final c in candidates) {
+      if (claimedIds.contains(c.localId)) continue;
+      if (c.amountCents != row.amountCents) continue;
+      if (c.nature != row.nature || c.isRefund != row.isRefund) continue;
+      final diff = row.occurredAt.difference(c.occurredAt).abs();
+      if (diff > maxDelta) continue;
+      if (bestDiff == null || diff < bestDiff) {
+        best = c;
+        bestDiff = diff;
+      }
+    }
+    return best;
+  }
+
   static String _formatIsoDateTime(DateTime dt) {
     String two(int v) => v.toString().padLeft(2, '0');
     return '${dt.year.toString().padLeft(4, '0')}-${two(dt.month)}-${two(dt.day)}'
@@ -1171,5 +1432,27 @@ class _HistoricalExpenseContext {
   const _HistoricalExpenseContext({
     required this.candidates,
     required this.remainingRefundableByRefId,
+  });
+}
+
+class _UnalignedNotifyCandidate {
+  final String localId;
+  final DateTime occurredAt;
+  final int amountCents;
+  final String nature;
+  final bool isRefund;
+  final String? categoryId;
+  final String? categoryName;
+  final int userModifiedMask;
+
+  const _UnalignedNotifyCandidate({
+    required this.localId,
+    required this.occurredAt,
+    required this.amountCents,
+    required this.nature,
+    required this.isRefund,
+    this.categoryId,
+    this.categoryName,
+    required this.userModifiedMask,
   });
 }

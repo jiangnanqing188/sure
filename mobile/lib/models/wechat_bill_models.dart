@@ -121,6 +121,11 @@ class WechatPreviewItem {
   final String? refundRefId;
   final ExistingTransactionSnapshot? existingSnapshot;
 
+  /// When non-null, committing this formal bill row upgrades an existing
+  /// `wechat_notify` transaction in place (filling official `external_id` and
+  /// metadata while preserving any `user_modified_mask` manual edits).
+  final String? alignedNotifyLocalId;
+
   const WechatPreviewItem({
     required this.status,
     required this.rowNumber,
@@ -134,11 +139,14 @@ class WechatPreviewItem {
     this.matchedRuleId,
     this.refundRefId,
     this.existingSnapshot,
+    this.alignedNotifyLocalId,
   });
 
   bool get isCommittable =>
       status == PreviewItemStatus.newRecord ||
       status == PreviewItemStatus.newRefund;
+
+  bool get isAlignedNotificationUpgrade => alignedNotifyLocalId != null;
 
   bool get isProtectedByUserMask => existingSnapshot?.isProtected ?? false;
   String? get protectedCategoryName => existingSnapshot?.categoryName;
