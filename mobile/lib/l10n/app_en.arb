@@ -2506,5 +2506,616 @@
         "type": "String"
       }
     }
+  },
+  "aiMoreSectionTitle": "AI Assist (Optional)",
+  "@aiMoreSectionTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiMoreSettingsTitle": "AI Auto-Categorize (Optional)",
+  "@aiMoreSettingsTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiMoreSettingsSubtitle": "Redacted merchant suggestions & model settings",
+  "@aiMoreSettingsSubtitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiMoreReviewTitle": "Pending AI Category Suggestions",
+  "@aiMoreReviewTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiMoreReviewSubtitle": "Review uncategorized merchants in batch",
+  "@aiMoreReviewSubtitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiMoreReviewCountBadge": "{count} items",
+  "@aiMoreReviewCountBadge": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiMoreScanTitle": "Receipt & Bill Screenshot Scan",
+  "@aiMoreScanTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiMoreScanSubtitle": "Pick a screenshot or receipt photo to parse",
+  "@aiMoreScanSubtitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiStatusOffOffline": "Off · Offline",
+  "@aiStatusOffOffline": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiStatusOnModel": "On · {model}",
+  "@aiStatusOnModel": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "aiImportCardTitle": "Scan Bill or Receipt Image (Optional AI)",
+  "@aiImportCardTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiImportCardSubtitle": "Supports WeChat/bank screenshots and paper receipts. Requires your own vision model key; only the selected image is sent.",
+  "@aiImportCardSubtitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiImportCardButton": "Choose Screenshot or Receipt",
+  "@aiImportCardButton": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiGateDialogTitle": "AI Model Key Required",
+  "@aiGateDialogTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiGateDialogBody": "Screenshot scanning is optional and disabled by default so the app stays offline. When enabled, only the single image you pick is sent to your configured vision model without cloud storage.",
+  "@aiGateDialogBody": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiGateDialogVisionMissing": "Please add a vision model name (e.g. qwen-vl-plus or gpt-4o-mini) in AI settings before scanning screenshots.",
+  "@aiGateDialogVisionMissing": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiGateDialogStayOffline": "Keep Offline",
+  "@aiGateDialogStayOffline": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiGateDialogGoSettings": "Configure AI Key",
+  "@aiGateDialogGoSettings": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiGateDialogGoVisionModel": "Add Vision Model",
+  "@aiGateDialogGoVisionModel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsTitle": "AI Assist Settings",
+  "@aiSettingsTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsPrivacyBannerTitle": "Local-First Privacy Guarantee",
+  "@aiSettingsPrivacyBannerTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsPrivacyBannerBody": "Disabled by default with zero outbound requests. Only redacted merchant summaries are sent on your action—transaction IDs, card numbers, phone numbers, and full bills are never uploaded.",
+  "@aiSettingsPrivacyBannerBody": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsMasterToggle": "Enable AI Categorization & Receipt Scan (Optional)",
+  "@aiSettingsMasterToggle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsMasterToggleSubtitle": "When off, the app stays 100% offline using local rules only",
+  "@aiSettingsMasterToggleSubtitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsProviderPresets": "Provider Presets (Tap to Fill)",
+  "@aiSettingsProviderPresets": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsPresetCustom": "Custom",
+  "@aiSettingsPresetCustom": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsBaseUrlLabel": "Base URL",
+  "@aiSettingsBaseUrlLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsBaseUrlHint": "https://api.deepseek.com/v1",
+  "@aiSettingsBaseUrlHint": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsTextModelLabel": "Text Model (for categorization)",
+  "@aiSettingsTextModelLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsVisionModelLabel": "Vision Model (optional, for receipt scan)",
+  "@aiSettingsVisionModelLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsVisionModelHint": "Leave blank for text categorization only",
+  "@aiSettingsVisionModelHint": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsApiKeyLabel": "API Key (stored encrypted on device)",
+  "@aiSettingsApiKeyLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsApiKeyHelper": "Encrypted locally via Android Keystore",
+  "@aiSettingsApiKeyHelper": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsApiKeyClear": "Clear",
+  "@aiSettingsApiKeyClear": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsRedactSection": "Redaction & Outbound Control",
+  "@aiSettingsRedactSection": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsHideExactAmount": "Omit exact amount (send range bucket only)",
+  "@aiSettingsHideExactAmount": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsHideExactAmountSubtitle": "For example, ¥38.50 is redacted to \"10-50 CNY\"",
+  "@aiSettingsHideExactAmountSubtitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsPreviewTitle": "Redacted Outbound Payload Preview",
+  "@aiSettingsPreviewTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsPreviewExcluded": "Always stripped: transaction ID, card number, phone number, account ID",
+  "@aiSettingsPreviewExcluded": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsTestConnection": "Test Connection",
+  "@aiSettingsTestConnection": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsTesting": "Testing…",
+  "@aiSettingsTesting": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsTestSuccess": "Connected: model responded normally ({ms} ms)",
+  "@aiSettingsTestSuccess": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "aiSettingsTestFailedAuth": "Connection failed: invalid API key or permission (HTTP {code})",
+  "@aiSettingsTestFailedAuth": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "aiSettingsTestFailedNetwork": "Connection timed out: check network or Base URL",
+  "@aiSettingsTestFailedNetwork": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsSave": "Save Settings",
+  "@aiSettingsSave": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsSaved": "AI settings saved",
+  "@aiSettingsSaved": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsSavedOffline": "Saved (AI is off; staying 100% offline)",
+  "@aiSettingsSavedOffline": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiDetailRequestButton": "Suggest Category with AI",
+  "@aiDetailRequestButton": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiDetailPendingBadge": "AI Suggestion · Pending",
+  "@aiDetailPendingBadge": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiDetailConfidence": "{percent}% confidence",
+  "@aiDetailConfidence": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "aiDetailRecommendedCategory": "Suggested: {category}",
+  "@aiDetailRecommendedCategory": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "aiDetailAdoptAndRemember": "Adopt & Remember",
+  "@aiDetailAdoptAndRemember": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiDetailAdoptOnce": "Adopt Only",
+  "@aiDetailAdoptOnce": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiDetailDismiss": "Dismiss",
+  "@aiDetailDismiss": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiDetailLoading": "Requesting redacted suggestion…",
+  "@aiDetailLoading": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiDetailAdoptedSnack": "Adopted \"{category}\" and remembered \"{merchant}\"",
+  "@aiDetailAdoptedSnack": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      },
+      "merchant": {
+        "type": "String"
+      }
+    }
+  },
+  "aiReviewTitle": "Pending AI Suggestions",
+  "@aiReviewTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewSummaryHeader": "{count} uncategorized merchants",
+  "@aiReviewSummaryHeader": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReviewPrivacyHint": "Only normalized merchant, item summary & amount range are sent",
+  "@aiReviewPrivacyHint": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewFetchAllButton": "Fetch AI Suggestions",
+  "@aiReviewFetchAllButton": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewFetchingProgress": "Analyzing {done}/{total}…",
+  "@aiReviewFetchingProgress": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReviewRedactedKey": "Redacted key: {key}",
+  "@aiReviewRedactedKey": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "aiPreviewCategoriesCount": "{count} local categories",
+  "@aiPreviewCategoriesCount": {
+    "description": "Placeholder for the categories array in the redacted payload preview.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReviewChangeCategory": "Change",
+  "@aiReviewChangeCategory": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewSkip": "Skip",
+  "@aiReviewSkip": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewAdoptAll": "Adopt All & Remember ({count})",
+  "@aiReviewAdoptAll": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReviewAdoptAllConfirmTitle": "Adopt All Suggestions?",
+  "@aiReviewAdoptAllConfirmTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewAdoptAllConfirmBody": "Adopt {count} AI suggestions and save local merchant memory rules? Manually edited transactions will never be overwritten.",
+  "@aiReviewAdoptAllConfirmBody": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReviewEmptyTitle": "No uncategorized merchants remaining",
+  "@aiReviewEmptyTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanTitle": "Scan Receipt Screenshot",
+  "@aiScanTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanPrivacyTitle": "Single-Image Direct Request",
+  "@aiScanPrivacyTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanPrivacyBody": "Only the currently selected image will be sent to your configured vision model. Nothing is saved in the cloud.",
+  "@aiScanPrivacyBody": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanPickHint": "Pick a bill screenshot or receipt photo (PNG/JPG/WEBP ≤ 4 MB)",
+  "@aiScanPickHint": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanPickFromGallery": "From Photos",
+  "@aiScanPickFromGallery": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanPickFromFiles": "System Files",
+  "@aiScanPickFromFiles": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanSizeExceeded": "Image size ({size}) exceeds the 4 MB limit",
+  "@aiScanSizeExceeded": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScanStartParse": "Analyze Screenshot",
+  "@aiScanStartParse": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanReselect": "Reselect",
+  "@aiScanReselect": {
+    "description": "Button that re-opens the image picker after a picture is chosen."
+  },
+  "aiScanReparse": "Re-analyze",
+  "@aiScanReparse": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanParsing": "Recognizing amount, merchant and time…",
+  "@aiScanParsing": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanDraftTitle": "Review Extracted Draft",
+  "@aiScanDraftTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanDirectionExpense": "Expense",
+  "@aiScanDirectionExpense": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanDirectionIncome": "Income",
+  "@aiScanDirectionIncome": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanAmountLabel": "Amount (CNY)",
+  "@aiScanAmountLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanTimeLabel": "Transaction Time",
+  "@aiScanTimeLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanMerchantLabel": "Merchant / Payee",
+  "@aiScanMerchantLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanProductLabel": "Item / Notes",
+  "@aiScanProductLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanCategoryLabel": "Suggested Category",
+  "@aiScanCategoryLabel": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanReasonTitle": "AI Visual Rationale",
+  "@aiScanReasonTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanConfirmCommit": "Confirm & Save",
+  "@aiScanConfirmCommit": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanCommitDone": "Saved: {merchant} {amount}",
+  "@aiScanCommitDone": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "merchant": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScanDuplicateTitle": "Possible Duplicate Detected",
+  "@aiScanDuplicateTitle": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanDuplicateSkip": "Skip Import",
+  "@aiScanDuplicateSkip": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanDuplicateForce": "Save as New Anyway",
+  "@aiScanDuplicateForce": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewReadyHint": "{count} suggestion(s) ready (adopting also remembers the merchant)",
+  "@aiReviewReadyHint": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiReviewAdoptAllDone": "Adopted {count} suggestion(s) and saved merchant memory",
+  "@aiReviewAdoptAllDone": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiSettingsVisionUnsupportedDeepseek": "DeepSeek does not support image scanning yet; use it for categorization or fill in a vision model",
+  "@aiSettingsVisionUnsupportedDeepseek": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsModelNameMissing": "No text model name configured yet",
+  "@aiSettingsModelNameMissing": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiSettingsKeyMissing": "No API key configured yet",
+  "@aiSettingsKeyMissing": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewNoSuggestionYet": "No suggestion yet",
+  "@aiReviewNoSuggestionYet": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiReviewFetchFailed": "Could not fetch suggestions, tap to retry",
+  "@aiReviewFetchFailed": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiDetailFetchFailed": "Could not fetch a suggestion. Retry, or pick a category manually below.",
+  "@aiDetailFetchFailed": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanAmountInvalid": "Enter a valid amount greater than 0",
+  "@aiScanAmountInvalid": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanCommitFailed": "Could not write to your local ledger. Nothing was saved.",
+  "@aiScanCommitFailed": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanParseFailed": "Could not read this screenshot. Retry, or import the bill file instead.",
+  "@aiScanParseFailed": {
+    "description": "Phase 4B optional AI assist UI."
+  },
+  "aiScanCurrentModel": "Current model: {model}",
+  "@aiScanCurrentModel": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScanExistingRecord": "Existing: {date} · {merchant} · {amount}",
+  "@aiScanExistingRecord": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "merchant": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScanDraftRecord": "Draft: {date} · {merchant} · {amount}",
+  "@aiScanDraftRecord": {
+    "description": "Phase 4B optional AI assist UI.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "merchant": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "aiScanExistingRecordSource": "Existing ({source}): {date} · {merchant} · {amount}",
+  "@aiScanExistingRecordSource": {
+    "description": "Duplicate warning line naming where the existing record came from.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "merchant": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "aiSourceWechat": "WeChat bill",
+  "@aiSourceWechat": {
+    "description": "Transaction source label."
+  },
+  "aiSourceBank": "Bank statement",
+  "@aiSourceBank": {
+    "description": "Transaction source label."
+  },
+  "aiSourceWechatNotify": "WeChat notification",
+  "@aiSourceWechatNotify": {
+    "description": "Transaction source label."
+  },
+  "aiSourceBankNotify": "Bank notification",
+  "@aiSourceBankNotify": {
+    "description": "Transaction source label."
+  },
+  "aiSourceReceipt": "Screenshot",
+  "@aiSourceReceipt": {
+    "description": "Transaction source label."
+  },
+  "aiSourceManual": "Manual entry",
+  "@aiSourceManual": {
+    "description": "Transaction source label."
+  },
+  "aiSourceSeed": "Sample data",
+  "@aiSourceSeed": {
+    "description": "Transaction source label."
+  },
+  "aiSourceImported": "Imported",
+  "@aiSourceImported": {
+    "description": "Transaction source label."
+  },
+  "aiSourceServer": "Synced",
+  "@aiSourceServer": {
+    "description": "Transaction source label."
+  },
+  "aiSourceOther": "Other source",
+  "@aiSourceOther": {
+    "description": "Transaction source label."
   }
 }

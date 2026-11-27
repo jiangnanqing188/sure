@@ -108,6 +108,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 20));
 
+    // The optional AI group pushes the settings group down; scroll the More tab
+    // to the end before reaching the server row.
+    await tester.drag(find.byType(ListView).first, const Offset(0, -600));
+    await tester.pump(const Duration(milliseconds: 20));
     await tester.tap(find.text('Connect Sure Server'));
     await tester.pump(const Duration(milliseconds: 20));
     await tester.tap(find.text('Configure Server & Sign In'));
@@ -165,6 +169,13 @@ void main() {
     await tapDestination('More');
     expect(find.text('All Transactions'), findsOneWidget);
     expect(find.text('Merchant Rules'), findsOneWidget);
+    // The optional AI group sits between the two groups, so the settings group
+    // starts below the fold on the test surface.
+    await tester.scrollUntilVisible(
+      find.text('Theme'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Theme'), findsOneWidget);
     expect(find.text('Debug Logs'), findsOneWidget);
   });

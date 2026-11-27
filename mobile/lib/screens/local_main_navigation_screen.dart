@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/ai_assist_models.dart';
 import '../models/auto_capture_models.dart';
 import '../models/wechat_bill_models.dart';
 import '../providers/privacy_provider.dart';
 import '../providers/theme_provider.dart';
+import '../services/ai_assist_config_service.dart';
+import '../services/ai_category_suggestion_service.dart';
 import '../services/android_auto_capture_service.dart';
 import '../services/cn_bank_import_service.dart';
 import '../services/log_service.dart';
@@ -16,10 +19,15 @@ import '../services/wechat_import_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
+import '../widgets/ai_assist_status_badge.dart';
+import '../widgets/local_status_badge.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
 import '../widgets/sure_logo.dart';
+import 'ai_assist_entry.dart';
+import 'ai_assist_settings_screen.dart';
+import 'ai_suggestion_review_screen.dart';
 import 'auto_capture_screen.dart';
 import 'local_cash_flow_screen.dart';
 import 'local_ledger_screen.dart';
@@ -52,6 +60,8 @@ class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen>
     with WidgetsBindingObserver {
   late int _currentIndex = widget.initialIndex;
   final _cashFlowKey = GlobalKey<LocalCashFlowScreenState>();
+  final _importKey = GlobalKey<WechatImportScreenState>();
+  final _moreKey = GlobalKey<_LocalMoreTabState>();
   final _wechatImportService = WechatImportService();
   final _bankImportService = CnBankImportService();
   StreamSubscription<SharedBillPayload>? _sharedFileSub;
@@ -155,9 +165,19 @@ class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen>
 
   void _select(int index) {
     setState(() => _currentIndex = index);
-    if (index == 0) {
-      // Returning to the overview after an import should show fresh numbers.
-      _cashFlowKey.currentState?.reload();
+    switch (index) {
+      case 0:
+        // Returning to the overview after an import should show fresh numbers.
+        _cashFlowKey.currentState?.reload();
+      case 1:
+        // The AI status card is edited on the "More" tab; IndexedStack keeps
+        // this tab alive, so it has to re-read the config on entry.
+        _importKey.currentState?.reloadAiState();
+      case 2:
+        // AI can be enabled from the import tab and bills imported from the
+        // others; the unclassified badge and status pill would otherwise show
+        // whatever was true when the app started.
+        _moreKey.currentState?.reloadAiState();
     }
   }
 
@@ -201,8 +221,8 @@ class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen>
         // The shell owns the top bar, so the tab body must not add a second one.
         showAppBar: false,
       ),
-      const WechatImportScreen(showAppBar: false),
-      _LocalMoreTab(onSwitchToServer: _confirmSwitchToServer),
+      WechatImportScreen(key: _importKey, showAppBar: false),
+      _LocalMoreTab(key: _moreKey, onSwitchToServer: _confirmSwitchToServer),
     ];
 
     return Scaffold(
@@ -284,10 +304,55 @@ class _LocalMainNavigationScreenState extends State<LocalMainNavigationScreen>
   }
 }
 
-class _LocalMoreTab extends StatelessWidget {
-  const _LocalMoreTab({required this.onSwitchToServer});
+class _LocalMoreTab extends StatefulWidget {
+  const _LocalMoreTab({super.key, required this.onSwitchToServer});
 
   final VoidCallback onSwitchToServer;
+
+  @override
+  State<_LocalMoreTab> createState() => _LocalMoreTabState();
+}
+
+class _LocalMoreTabState extends State<_LocalMoreTab> {
+  AiAssistConfig _aiConfig = const AiAssistConfig();
+  int _unclassifiedCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadAiState());
+  }
+
+  Future<void> reloadAiState() => _loadAiState();
+
+  Future<void> _loadAiState() async {
+    final config = await AiAssistConfigService.instance.loadConfig();
+    var pending = 0;
+    try {
+      pending = (await AiCategorySuggestionService()
+              .loadUnclassifiedTransactions(limit: 500))
+          .length;
+    } catch (_) {
+      pending = 0;
+    }
+    if (!mounted) return;
+    setState(() {
+      _aiConfig = config;
+      _unclassifiedCount = pending;
+    });
+  }
+
+  Future<void> _openAiPage(Widget page) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    if (!mounted) return;
+    await _loadAiState();
+  }
+
+  Future<void> _openReceiptScan() async {
+    await openAiReceiptScan(context);
+    if (!mounted) return;
+    await _loadAiState();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -338,6 +403,8 @@ class _LocalMoreTab extends StatelessWidget {
             ],
           ),
           const SizedBox(height: SureSpacing.xl),
+          _buildAiGroup(context),
+          const SizedBox(height: SureSpacing.xl),
           Consumer<ThemeProvider>(
             builder: (context, themeProvider, _) {
               final themeSubtitle = switch (themeProvider.themeMode) {
@@ -371,7 +438,7 @@ class _LocalMoreTab extends StatelessWidget {
                     title: l.localMoreServer,
                     subtitle: l.localMoreServerSubtitle,
                     showChevron: true,
-                    onTap: onSwitchToServer,
+                    onTap: widget.onSwitchToServer,
                   ),
                 ],
               );
@@ -403,6 +470,69 @@ class _LocalMoreTab extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildAiGroup(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final palette = SureColors.of(context).palette;
+    final statusBadge = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 128),
+      child: AiAssistStatusBadge(config: _aiConfig),
+    );
+
+    return SureListGroup(
+      header: l.aiMoreSectionTitle,
+      children: [
+        SureListRow(
+          leading: _iconBadge(context, SureIcons.sparkles),
+          title: l.aiMoreSettingsTitle,
+          subtitle: l.aiMoreSettingsSubtitle,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              statusBadge,
+              const SizedBox(width: SureSpacing.xs),
+              SureIcon(
+                SureIcons.chevronRight,
+                size: SureIconSize.md,
+                color: palette.textSubdued,
+              ),
+            ],
+          ),
+          onTap: () => _openAiPage(const AiAssistSettingsScreen()),
+        ),
+        SureListRow(
+          leading: _iconBadge(context, SureIcons.tag),
+          title: l.aiMoreReviewTitle,
+          subtitle: l.aiMoreReviewSubtitle,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_unclassifiedCount > 0) ...[
+                LocalStatusBadge(
+                  label: l.aiMoreReviewCountBadge(_unclassifiedCount),
+                  tone: LocalBadgeTone.warning,
+                ),
+                const SizedBox(width: SureSpacing.xs),
+              ],
+              SureIcon(
+                SureIcons.chevronRight,
+                size: SureIconSize.md,
+                color: palette.textSubdued,
+              ),
+            ],
+          ),
+          onTap: () => _openAiPage(const AiSuggestionReviewScreen()),
+        ),
+        SureListRow(
+          leading: _iconBadge(context, SureIcons.camera),
+          title: l.aiMoreScanTitle,
+          subtitle: l.aiMoreScanSubtitle,
+          showChevron: true,
+          onTap: _openReceiptScan,
+        ),
+      ],
     );
   }
 

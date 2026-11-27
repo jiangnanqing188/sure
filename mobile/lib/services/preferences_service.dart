@@ -9,6 +9,7 @@ class PreferencesService {
   static const _moneyHiddenKey = 'privacy_money_hidden';
   static const _localOnlyModeKey = 'local_only_mode';
   static const _serverModeKey = 'server_mode_selected';
+  static const _aiAssistConfigKey = 'ai_assist_config_v1';
 
   static PreferencesService? _instance;
   SharedPreferences? _prefs;
@@ -108,5 +109,21 @@ class PreferencesService {
   Future<void> setServerModeSelected(bool value) async {
     final prefs = await _preferences;
     await prefs.setBool(_serverModeKey, value);
+  }
+
+  /// Raw JSON string for non-sensitive Phase 4B AI assist configuration
+  /// (never contains API keys; secrets stay in FlutterSecureStorage).
+  Future<String?> getAiAssistConfigJson() async {
+    final prefs = await _preferences;
+    return prefs.getString(_aiAssistConfigKey);
+  }
+
+  Future<void> setAiAssistConfigJson(String? json) async {
+    final prefs = await _preferences;
+    if (json == null || json.isEmpty) {
+      await prefs.remove(_aiAssistConfigKey);
+      return;
+    }
+    await prefs.setString(_aiAssistConfigKey, json);
   }
 }

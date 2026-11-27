@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'dart:async';
+
 import '../l10n/app_localizations.dart';
+import '../models/ai_assist_models.dart';
 import '../models/local_category.dart';
 import '../models/offline_transaction.dart';
 import '../providers/privacy_provider.dart';
+import '../services/ai_assist_config_service.dart';
+import '../services/ai_category_suggestion_service.dart';
+import '../services/log_service.dart';
 import '../services/merchant_normalizer.dart';
 import '../services/wechat_import_service.dart';
 import '../theme/sure_colors.dart';
@@ -25,6 +31,8 @@ Future<bool?> showLocalTransactionDetailSheet(
   BuildContext context, {
   required OfflineTransaction transaction,
   WechatImportService? importService,
+  AiAssistConfigService? aiConfigService,
+  AiCategorySuggestionService? aiSuggestionService,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -34,6 +42,8 @@ Future<bool?> showLocalTransactionDetailSheet(
     builder: (_) => LocalTransactionDetailSheet(
       transaction: transaction,
       importService: importService,
+      aiConfigService: aiConfigService,
+      aiSuggestionService: aiSuggestionService,
     ),
   );
 }
@@ -45,10 +55,18 @@ class LocalTransactionDetailSheet extends StatefulWidget {
     super.key,
     required this.transaction,
     this.importService,
+    this.aiConfigService,
+    this.aiSuggestionService,
   });
 
   final OfflineTransaction transaction;
   final WechatImportService? importService;
+
+  /// Injectable for tests: the AI card never renders without an enabled config
+  /// and a suggestion, so a test that cannot stub these two could only ever
+  /// cover the "AI off" branch.
+  final AiAssistConfigService? aiConfigService;
+  final AiCategorySuggestionService? aiSuggestionService;
 
   @override
   State<LocalTransactionDetailSheet> createState() =>
@@ -58,6 +76,8 @@ class LocalTransactionDetailSheet extends StatefulWidget {
 class _LocalTransactionDetailSheetState
     extends State<LocalTransactionDetailSheet> {
   late final WechatImportService _service;
+  late final AiAssistConfigService _aiConfigService;
+  late final AiCategorySuggestionService _aiSuggestions;
   late OfflineTransaction _tx;
   List<LocalCategory> _categories = const [];
   String? _selectedCategoryId;
@@ -65,14 +85,21 @@ class _LocalTransactionDetailSheetState
   bool _saving = false;
   bool _saveFailed = false;
   bool _loadingCategories = true;
+  bool _aiEnabled = false;
+  bool _aiLoading = false;
+  String? _aiError;
+  AiCategorySuggestion? _aiSuggestion;
 
   @override
   void initState() {
     super.initState();
     _service = widget.importService ?? WechatImportService();
+    _aiConfigService = widget.aiConfigService ?? AiAssistConfigService.instance;
+    _aiSuggestions = widget.aiSuggestionService ?? AiCategorySuggestionService();
     _tx = widget.transaction;
     _selectedCategoryId = _tx.categoryId;
     _loadCategories();
+    unawaited(_loadAiState());
   }
 
   Future<void> _loadCategories() async {
@@ -98,6 +125,89 @@ class _LocalTransactionDetailSheetState
 
   String? get _normalizedMerchant =>
       MerchantNormalizer.normalize(_tx.merchantName ?? _tx.name);
+
+  Future<void> _loadAiState() async {
+    final config = await _aiConfigService.loadConfig();
+    if (!mounted) return;
+    setState(() => _aiEnabled = config.enabled);
+  }
+
+  /// AI is only offered when it is enabled, the transaction is not manually
+  /// locked and it is still unclassified. Any of those fails closed: no request,
+  /// no card.
+  bool get _canOfferAi =>
+      _aiEnabled && !_tx.hasAnyUserModification && !_tx.isCategoryLocked;
+
+  Future<void> _requestAiSuggestion() async {
+    if (_aiLoading) return;
+    setState(() {
+      _aiLoading = true;
+      _aiError = null;
+    });
+    try {
+      final suggestion = await _aiSuggestions.suggestForTransaction(_tx);
+      if (!mounted) return;
+      setState(() => _aiSuggestion = suggestion);
+    } on AiAssistException catch (e) {
+      if (!mounted) return;
+      setState(() => _aiError = e.message);
+    } catch (e) {
+      LogService.instance.warning(
+        'LocalTransactionDetail',
+        'AI suggestion failed with ${e.runtimeType}',
+      );
+      if (!mounted) return;
+      setState(
+        () => _aiError = AppLocalizations.of(context).aiDetailFetchFailed,
+      );
+    } finally {
+      if (mounted) setState(() => _aiLoading = false);
+    }
+  }
+
+  Future<void> _adoptAiSuggestion({required bool remember}) async {
+    final suggestion = _aiSuggestion;
+    if (suggestion == null || _saving) return;
+    setState(() {
+      _saving = true;
+      _saveFailed = false;
+    });
+    try {
+      final updated = await _aiSuggestions.acceptSuggestion(
+        transactionId: _tx.localId,
+        categoryId: suggestion.suggestedCategoryId,
+        rememberMerchant: remember && _normalizedMerchant != null,
+      );
+      if (!mounted) return;
+      setState(() => _tx = updated);
+      final l = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            remember
+                ? l.aiDetailAdoptedSnack(
+                    updated.categoryName ?? suggestion.suggestedCategoryName,
+                    updated.merchantName ?? updated.name,
+                  )
+                : l.txDetailSaved(
+                    updated.categoryName ?? suggestion.suggestedCategoryName,
+                  ),
+          ),
+        ),
+      );
+      Navigator.pop(context, true);
+    } catch (e) {
+      LogService.instance.warning(
+        'LocalTransactionDetail',
+        'Adopting AI suggestion failed with ${e.runtimeType}',
+      );
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _saveFailed = true;
+      });
+    }
+  }
 
   Future<void> _save() async {
     final category = _selectedCategory;
@@ -222,6 +332,10 @@ class _LocalTransactionDetailSheetState
                   ],
                   const SizedBox(height: SureSpacing.xl),
                   _buildDetails(context),
+                  if (_canOfferAi) ...[
+                    const SizedBox(height: SureSpacing.lg),
+                    _buildAiSuggestionSection(context),
+                  ],
                   const SizedBox(height: SureSpacing.xl),
                   Divider(height: 1, color: palette.borderSecondary),
                   const SizedBox(height: SureSpacing.xl),
@@ -432,6 +546,140 @@ class _LocalTransactionDetailSheetState
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildAiSuggestionSection(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context);
+    final suggestion = _aiSuggestion;
+
+    if (suggestion == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_aiLoading || _aiError != null) ...[
+            Text(
+              _aiLoading ? l.aiDetailLoading : _aiError!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: _aiError == null
+                    ? palette.textSecondary
+                    : palette.destructive,
+              ),
+            ),
+            const SizedBox(height: SureSpacing.sm),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SureButton(
+              label: _aiError == null
+                  ? l.aiDetailRequestButton
+                  : l.commonTryAgain,
+              size: SureButtonSize.sm,
+              variant: SureButtonVariant.outline,
+              loading: _aiLoading,
+              leading: _aiError == null && !_aiLoading
+                  ? const SureIcon(SureIcons.sparkles, size: SureIconSize.sm)
+                  : null,
+              onPressed: _aiLoading ? null : _requestAiSuggestion,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(SureSpacing.md),
+      decoration: BoxDecoration(
+        color: palette.info.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(SureTokens.radiusLg),
+        border: Border.all(color: palette.info.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Wrap, not Row+Expanded: the badge is a pill and must keep its own
+          // width (Expanded stretched its tint across the whole row), and the
+          // confidence label has to be able to move to a second line at 2.0x
+          // system text on a 360dp screen instead of squeezing the badge.
+          Wrap(
+            spacing: SureSpacing.sm,
+            runSpacing: SureSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SureIcon(
+                    SureIcons.sparkles,
+                    size: SureIconSize.sm,
+                    color: palette.info,
+                  ),
+                  const SizedBox(width: SureSpacing.xs),
+                  LocalStatusBadge(
+                    label: l.aiDetailPendingBadge,
+                    tone: LocalBadgeTone.info,
+                  ),
+                ],
+              ),
+              Text(
+                l.aiDetailConfidence((suggestion.confidence * 100).round()),
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: palette.textSecondary),
+              ),
+            ],
+          ),
+          const SizedBox(height: SureSpacing.sm),
+          Text(
+            l.aiDetailRecommendedCategory(suggestion.suggestedCategoryName),
+            style: theme.textTheme.bodyMedium
+                ?.copyWith(fontWeight: SureTokens.weightMedium),
+          ),
+          if (suggestion.reason.isNotEmpty) ...[
+            const SizedBox(height: SureSpacing.xs),
+            Text(
+              suggestion.reason,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  theme.textTheme.bodySmall?.copyWith(color: palette.textSecondary),
+            ),
+          ],
+          const SizedBox(height: SureSpacing.md),
+          // Wrap, never a bare Row: three labels cannot fit 296dp on a 360dp
+          // screen and would overflow.
+          Wrap(
+            spacing: SureSpacing.md,
+            runSpacing: SureSpacing.sm,
+            children: [
+              SureButton(
+                label: l.aiDetailAdoptAndRemember,
+                size: SureButtonSize.sm,
+                onPressed: _saving || _normalizedMerchant == null
+                    ? null
+                    : () => _adoptAiSuggestion(remember: true),
+              ),
+              SureButton(
+                label: l.aiDetailAdoptOnce,
+                size: SureButtonSize.sm,
+                variant: SureButtonVariant.outline,
+                onPressed: _saving
+                    ? null
+                    : () => _adoptAiSuggestion(remember: false),
+              ),
+              SureButton(
+                label: l.aiDetailDismiss,
+                size: SureButtonSize.sm,
+                variant: SureButtonVariant.ghost,
+                onPressed: _saving
+                    ? null
+                    : () => setState(() => _aiSuggestion = null),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

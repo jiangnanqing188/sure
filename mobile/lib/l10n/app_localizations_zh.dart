@@ -1784,4 +1784,409 @@ class AppLocalizationsZh extends AppLocalizations {
   String localCashFlowUnattributedRefund(String amount) {
     return '$amount 退款未关联到原消费，已从总支出抵扣，未计入分类';
   }
+
+  @override
+  String get aiMoreSectionTitle => 'AI 智能辅助（可选）';
+
+  @override
+  String get aiMoreSettingsTitle => 'AI 辅助分类（可选）';
+
+  @override
+  String get aiMoreSettingsSubtitle => '脱敏商户建议与模型配置';
+
+  @override
+  String get aiMoreReviewTitle => '待确认 AI 分类建议';
+
+  @override
+  String get aiMoreReviewSubtitle => '浏览未分类账单并批量确认';
+
+  @override
+  String aiMoreReviewCountBadge(int count) {
+    return '$count 笔';
+  }
+
+  @override
+  String get aiMoreScanTitle => '账单截图识账';
+
+  @override
+  String get aiMoreScanSubtitle => '拍照或选图识别非标小票';
+
+  @override
+  String get aiStatusOffOffline => '未开启 · 纯离线';
+
+  @override
+  String aiStatusOnModel(String model) {
+    return '已开启 · $model';
+  }
+
+  @override
+  String get aiImportCardTitle => '拍照/选图识账（可选 AI）';
+
+  @override
+  String get aiImportCardSubtitle =>
+      '支持微信/银行截图、餐饮购物小票，需配置本机视觉模型 Key，仅发送当前选中图片。';
+
+  @override
+  String get aiImportCardButton => '选择账单或小票截图';
+
+  @override
+  String get aiGateDialogTitle => '需要先配置 AI 模型密钥';
+
+  @override
+  String get aiGateDialogBody =>
+      '账单截图识账为可选功能，默认关闭以保障纯离线运行。开启后仅在你主动选图时，将单张图片发送至你自配的视觉模型，不会上传完整账单或云端留存。';
+
+  @override
+  String get aiGateDialogVisionMissing =>
+      '尚未填写视觉模型名（如 qwen-vl-plus / gpt-4o-mini），请前往 AI 设置页补充后再使用截图识账。';
+
+  @override
+  String get aiGateDialogStayOffline => '暂不开启，继续离线';
+
+  @override
+  String get aiGateDialogGoSettings => '去配置 AI 密钥';
+
+  @override
+  String get aiGateDialogGoVisionModel => '去补充模型名';
+
+  @override
+  String get aiSettingsTitle => 'AI 辅助分类设置';
+
+  @override
+  String get aiSettingsPrivacyBannerTitle => '纯本机隐私优先';
+
+  @override
+  String get aiSettingsPrivacyBannerBody =>
+      '默认关闭且零网络外发。仅在您主动触发时发送脱敏商户摘要，绝不上传微信/银行交易单号、卡号、手机号或完整账单明细。';
+
+  @override
+  String get aiSettingsMasterToggle => '启用 AI 辅助分类与识账（可选）';
+
+  @override
+  String get aiSettingsMasterToggleSubtitle => '关闭时 100% 离线，仅使用本地规则分类';
+
+  @override
+  String get aiSettingsProviderPresets => '模型服务预设（点击自动填充）';
+
+  @override
+  String get aiSettingsPresetCustom => '自定义';
+
+  @override
+  String get aiSettingsBaseUrlLabel => '接口地址 (Base URL)';
+
+  @override
+  String get aiSettingsBaseUrlHint => 'https://api.deepseek.com/v1';
+
+  @override
+  String get aiSettingsTextModelLabel => '文本模型名（用于分类建议）';
+
+  @override
+  String get aiSettingsVisionModelLabel => '视觉模型名（可选，用于截图识账）';
+
+  @override
+  String get aiSettingsVisionModelHint => '留空则仅启用文字分类建议';
+
+  @override
+  String get aiSettingsApiKeyLabel => 'API Key（仅本机加密存储）';
+
+  @override
+  String get aiSettingsApiKeyHelper => '密钥通过 Android Keystore 加密保存，不上传任何第三方';
+
+  @override
+  String get aiSettingsApiKeyClear => '清除';
+
+  @override
+  String get aiSettingsRedactSection => '脱敏与外发控制';
+
+  @override
+  String get aiSettingsHideExactAmount => '外发时不附带精确金额（仅发金额区间）';
+
+  @override
+  String get aiSettingsHideExactAmountSubtitle => '例如将 ¥38.50 脱敏为「10-50 元」';
+
+  @override
+  String get aiSettingsPreviewTitle => '脱敏外发预览';
+
+  @override
+  String get aiSettingsPreviewExcluded => '已自动剥离：交易单号、卡号、手机号、账户 ID';
+
+  @override
+  String get aiSettingsTestConnection => '测试连接';
+
+  @override
+  String get aiSettingsTesting => '测试中…';
+
+  @override
+  String aiSettingsTestSuccess(int ms) {
+    return '连接成功：模型响应正常（耗时 $ms ms）';
+  }
+
+  @override
+  String aiSettingsTestFailedAuth(int code) {
+    return '连接失败：API Key 无效或权限不足（HTTP $code）';
+  }
+
+  @override
+  String get aiSettingsTestFailedNetwork => '连接超时：请检查网络连接或接口地址是否可达';
+
+  @override
+  String get aiSettingsSave => '保存设置';
+
+  @override
+  String get aiSettingsSaved => 'AI 设置已保存';
+
+  @override
+  String get aiSettingsSavedOffline => '已保存（当前为关闭状态，保持纯离线）';
+
+  @override
+  String get aiDetailRequestButton => 'AI 建议分类';
+
+  @override
+  String get aiDetailPendingBadge => 'AI 建议 · 待确认';
+
+  @override
+  String aiDetailConfidence(int percent) {
+    return '置信度 $percent%';
+  }
+
+  @override
+  String aiDetailRecommendedCategory(String category) {
+    return '推荐分类：$category';
+  }
+
+  @override
+  String get aiDetailAdoptAndRemember => '采纳并记住商户';
+
+  @override
+  String get aiDetailAdoptOnce => '仅采纳';
+
+  @override
+  String get aiDetailDismiss => '忽略';
+
+  @override
+  String get aiDetailLoading => '正在向自配模型请求脱敏建议…';
+
+  @override
+  String aiDetailAdoptedSnack(String category, String merchant) {
+    return '已采纳「$category」并记住商户「$merchant」';
+  }
+
+  @override
+  String get aiReviewTitle => '待确认 AI 分类建议';
+
+  @override
+  String aiReviewSummaryHeader(int count) {
+    return '$count 笔陌生商户待分类';
+  }
+
+  @override
+  String get aiReviewPrivacyHint => '仅发送归一化商户名、商品摘要与金额区间';
+
+  @override
+  String get aiReviewFetchAllButton => '一键获取 AI 分类建议';
+
+  @override
+  String aiReviewFetchingProgress(int done, int total) {
+    return '正在分析（$done/$total）…';
+  }
+
+  @override
+  String aiReviewRedactedKey(String key) {
+    return '脱敏键：$key';
+  }
+
+  @override
+  String aiPreviewCategoriesCount(int count) {
+    return '$count 个本机分类';
+  }
+
+  @override
+  String get aiReviewChangeCategory => '改选';
+
+  @override
+  String get aiReviewSkip => '跳过';
+
+  @override
+  String aiReviewAdoptAll(int count) {
+    return '全部采纳（记住商户 · $count 笔）';
+  }
+
+  @override
+  String get aiReviewAdoptAllConfirmTitle => '确认全部采纳？';
+
+  @override
+  String aiReviewAdoptAllConfirmBody(int count) {
+    return '将采纳当前 $count 条 AI 建议分类，并为对应商户建立本地记忆规则（不会影响已手工修改过的账单）。';
+  }
+
+  @override
+  String get aiReviewEmptyTitle => '太棒了，当前没有待分类的陌生商户账单';
+
+  @override
+  String get aiScanTitle => '账单截图识账';
+
+  @override
+  String get aiScanPrivacyTitle => '仅单图直连自配视觉模型';
+
+  @override
+  String get aiScanPrivacyBody => '将仅发送当前选中图片至你自配的视觉模型，不经第三方中转，不在云端保存任何图片。';
+
+  @override
+  String get aiScanPickHint => '点击选择单张账单截图或小票照片（PNG / JPG / WEBP ≤ 4 MB）';
+
+  @override
+  String get aiScanPickFromGallery => '从相册选图';
+
+  @override
+  String get aiScanPickFromFiles => '系统文件';
+
+  @override
+  String aiScanSizeExceeded(String size) {
+    return '图片体积（$size）超出 4 MB 限制，请裁剪或压缩后重试';
+  }
+
+  @override
+  String get aiScanStartParse => '开始识账解析';
+
+  @override
+  String get aiScanReselect => '重选';
+
+  @override
+  String get aiScanReparse => '重新识别';
+
+  @override
+  String get aiScanParsing => '正在识别截图中的金额、商户与时间…';
+
+  @override
+  String get aiScanDraftTitle => '识别草稿核对（可逐项修改）';
+
+  @override
+  String get aiScanDirectionExpense => '支出';
+
+  @override
+  String get aiScanDirectionIncome => '收入';
+
+  @override
+  String get aiScanAmountLabel => '金额 (元)';
+
+  @override
+  String get aiScanTimeLabel => '交易时间';
+
+  @override
+  String get aiScanMerchantLabel => '商户 / 交易对方';
+
+  @override
+  String get aiScanProductLabel => '商品说明 / 备注';
+
+  @override
+  String get aiScanCategoryLabel => '建议分类';
+
+  @override
+  String get aiScanReasonTitle => 'AI 识图依据';
+
+  @override
+  String get aiScanConfirmCommit => '确认入账';
+
+  @override
+  String aiScanCommitDone(String merchant, String amount) {
+    return '已入账：$merchant $amount';
+  }
+
+  @override
+  String get aiScanDuplicateTitle => '检测到疑似重复账单';
+
+  @override
+  String get aiScanDuplicateSkip => '跳过不入账';
+
+  @override
+  String get aiScanDuplicateForce => '仍作为新消费入账';
+
+  @override
+  String aiReviewReadyHint(int count) {
+    return '已就绪 $count 条建议（采纳将同步记住商户）';
+  }
+
+  @override
+  String aiReviewAdoptAllDone(int count) {
+    return '已采纳 $count 笔分类并新增商户记忆';
+  }
+
+  @override
+  String get aiSettingsVisionUnsupportedDeepseek =>
+      'DeepSeek 暂不支持图片识账，可仅用于分类或另填视觉模型';
+
+  @override
+  String get aiSettingsModelNameMissing => '尚未配置文本模型名称';
+
+  @override
+  String get aiSettingsKeyMissing => '尚未配置 API Key，请先填写密钥';
+
+  @override
+  String get aiReviewNoSuggestionYet => '尚未获取建议';
+
+  @override
+  String get aiReviewFetchFailed => '获取建议失败，可点击重试';
+
+  @override
+  String get aiDetailFetchFailed => '获取建议失败，可点击重试或直接在下方手动选择分类';
+
+  @override
+  String get aiScanAmountInvalid => '请输入大于 0 的有效金额';
+
+  @override
+  String get aiScanCommitFailed => '写入本地账本失败，未保存任何记录';
+
+  @override
+  String get aiScanParseFailed => '识账解析失败，请重试或改用手动导入';
+
+  @override
+  String aiScanCurrentModel(String model) {
+    return '当前模型：$model';
+  }
+
+  @override
+  String aiScanExistingRecord(String date, String merchant, String amount) {
+    return '已有记录：$date · $merchant · $amount';
+  }
+
+  @override
+  String aiScanDraftRecord(String date, String merchant, String amount) {
+    return '当前草稿：$date · $merchant · $amount';
+  }
+
+  @override
+  String aiScanExistingRecordSource(
+      String source, String date, String merchant, String amount) {
+    return '已有记录（$source）：$date · $merchant · $amount';
+  }
+
+  @override
+  String get aiSourceWechat => '微信账单';
+
+  @override
+  String get aiSourceBank => '银行卡流水';
+
+  @override
+  String get aiSourceWechatNotify => '微信通知';
+
+  @override
+  String get aiSourceBankNotify => '银行通知';
+
+  @override
+  String get aiSourceReceipt => '截图识账';
+
+  @override
+  String get aiSourceManual => '手动记账';
+
+  @override
+  String get aiSourceSeed => '示例数据';
+
+  @override
+  String get aiSourceImported => '导入';
+
+  @override
+  String get aiSourceServer => '云端同步';
+
+  @override
+  String get aiSourceOther => '其他来源';
 }

@@ -8,6 +8,7 @@ import '../services/local_cash_flow_service.dart';
 import '../services/log_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
+import '../utils/list_bottom_padding.dart';
 import '../utils/local_money_format.dart';
 import '../utils/money_masker.dart';
 import '../widgets/money_text.dart';
@@ -121,11 +122,11 @@ class _LocalLedgerScreenState extends State<LocalLedgerScreen> {
               onRefresh: _load,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   SureSpacing.xl,
                   SureSpacing.md,
                   SureSpacing.xl,
-                  SureSpacing.huge,
+                  listBottomPadding(context),
                 ),
                 children: [
                   if (_loading)

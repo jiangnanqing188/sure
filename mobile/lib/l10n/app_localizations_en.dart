@@ -1883,4 +1883,426 @@ class AppLocalizationsEn extends AppLocalizations {
   String localCashFlowUnattributedRefund(String amount) {
     return '$amount of refunds matched no purchase and is deducted from total expenses, not from any category';
   }
+
+  @override
+  String get aiMoreSectionTitle => 'AI Assist (Optional)';
+
+  @override
+  String get aiMoreSettingsTitle => 'AI Auto-Categorize (Optional)';
+
+  @override
+  String get aiMoreSettingsSubtitle =>
+      'Redacted merchant suggestions & model settings';
+
+  @override
+  String get aiMoreReviewTitle => 'Pending AI Category Suggestions';
+
+  @override
+  String get aiMoreReviewSubtitle => 'Review uncategorized merchants in batch';
+
+  @override
+  String aiMoreReviewCountBadge(int count) {
+    return '$count items';
+  }
+
+  @override
+  String get aiMoreScanTitle => 'Receipt & Bill Screenshot Scan';
+
+  @override
+  String get aiMoreScanSubtitle =>
+      'Pick a screenshot or receipt photo to parse';
+
+  @override
+  String get aiStatusOffOffline => 'Off · Offline';
+
+  @override
+  String aiStatusOnModel(String model) {
+    return 'On · $model';
+  }
+
+  @override
+  String get aiImportCardTitle => 'Scan Bill or Receipt Image (Optional AI)';
+
+  @override
+  String get aiImportCardSubtitle =>
+      'Supports WeChat/bank screenshots and paper receipts. Requires your own vision model key; only the selected image is sent.';
+
+  @override
+  String get aiImportCardButton => 'Choose Screenshot or Receipt';
+
+  @override
+  String get aiGateDialogTitle => 'AI Model Key Required';
+
+  @override
+  String get aiGateDialogBody =>
+      'Screenshot scanning is optional and disabled by default so the app stays offline. When enabled, only the single image you pick is sent to your configured vision model without cloud storage.';
+
+  @override
+  String get aiGateDialogVisionMissing =>
+      'Please add a vision model name (e.g. qwen-vl-plus or gpt-4o-mini) in AI settings before scanning screenshots.';
+
+  @override
+  String get aiGateDialogStayOffline => 'Keep Offline';
+
+  @override
+  String get aiGateDialogGoSettings => 'Configure AI Key';
+
+  @override
+  String get aiGateDialogGoVisionModel => 'Add Vision Model';
+
+  @override
+  String get aiSettingsTitle => 'AI Assist Settings';
+
+  @override
+  String get aiSettingsPrivacyBannerTitle => 'Local-First Privacy Guarantee';
+
+  @override
+  String get aiSettingsPrivacyBannerBody =>
+      'Disabled by default with zero outbound requests. Only redacted merchant summaries are sent on your action—transaction IDs, card numbers, phone numbers, and full bills are never uploaded.';
+
+  @override
+  String get aiSettingsMasterToggle =>
+      'Enable AI Categorization & Receipt Scan (Optional)';
+
+  @override
+  String get aiSettingsMasterToggleSubtitle =>
+      'When off, the app stays 100% offline using local rules only';
+
+  @override
+  String get aiSettingsProviderPresets => 'Provider Presets (Tap to Fill)';
+
+  @override
+  String get aiSettingsPresetCustom => 'Custom';
+
+  @override
+  String get aiSettingsBaseUrlLabel => 'Base URL';
+
+  @override
+  String get aiSettingsBaseUrlHint => 'https://api.deepseek.com/v1';
+
+  @override
+  String get aiSettingsTextModelLabel => 'Text Model (for categorization)';
+
+  @override
+  String get aiSettingsVisionModelLabel =>
+      'Vision Model (optional, for receipt scan)';
+
+  @override
+  String get aiSettingsVisionModelHint =>
+      'Leave blank for text categorization only';
+
+  @override
+  String get aiSettingsApiKeyLabel => 'API Key (stored encrypted on device)';
+
+  @override
+  String get aiSettingsApiKeyHelper => 'Encrypted locally via Android Keystore';
+
+  @override
+  String get aiSettingsApiKeyClear => 'Clear';
+
+  @override
+  String get aiSettingsRedactSection => 'Redaction & Outbound Control';
+
+  @override
+  String get aiSettingsHideExactAmount =>
+      'Omit exact amount (send range bucket only)';
+
+  @override
+  String get aiSettingsHideExactAmountSubtitle =>
+      'For example, ¥38.50 is redacted to \"10-50 CNY\"';
+
+  @override
+  String get aiSettingsPreviewTitle => 'Redacted Outbound Payload Preview';
+
+  @override
+  String get aiSettingsPreviewExcluded =>
+      'Always stripped: transaction ID, card number, phone number, account ID';
+
+  @override
+  String get aiSettingsTestConnection => 'Test Connection';
+
+  @override
+  String get aiSettingsTesting => 'Testing…';
+
+  @override
+  String aiSettingsTestSuccess(int ms) {
+    return 'Connected: model responded normally ($ms ms)';
+  }
+
+  @override
+  String aiSettingsTestFailedAuth(int code) {
+    return 'Connection failed: invalid API key or permission (HTTP $code)';
+  }
+
+  @override
+  String get aiSettingsTestFailedNetwork =>
+      'Connection timed out: check network or Base URL';
+
+  @override
+  String get aiSettingsSave => 'Save Settings';
+
+  @override
+  String get aiSettingsSaved => 'AI settings saved';
+
+  @override
+  String get aiSettingsSavedOffline =>
+      'Saved (AI is off; staying 100% offline)';
+
+  @override
+  String get aiDetailRequestButton => 'Suggest Category with AI';
+
+  @override
+  String get aiDetailPendingBadge => 'AI Suggestion · Pending';
+
+  @override
+  String aiDetailConfidence(int percent) {
+    return '$percent% confidence';
+  }
+
+  @override
+  String aiDetailRecommendedCategory(String category) {
+    return 'Suggested: $category';
+  }
+
+  @override
+  String get aiDetailAdoptAndRemember => 'Adopt & Remember';
+
+  @override
+  String get aiDetailAdoptOnce => 'Adopt Only';
+
+  @override
+  String get aiDetailDismiss => 'Dismiss';
+
+  @override
+  String get aiDetailLoading => 'Requesting redacted suggestion…';
+
+  @override
+  String aiDetailAdoptedSnack(String category, String merchant) {
+    return 'Adopted \"$category\" and remembered \"$merchant\"';
+  }
+
+  @override
+  String get aiReviewTitle => 'Pending AI Suggestions';
+
+  @override
+  String aiReviewSummaryHeader(int count) {
+    return '$count uncategorized merchants';
+  }
+
+  @override
+  String get aiReviewPrivacyHint =>
+      'Only normalized merchant, item summary & amount range are sent';
+
+  @override
+  String get aiReviewFetchAllButton => 'Fetch AI Suggestions';
+
+  @override
+  String aiReviewFetchingProgress(int done, int total) {
+    return 'Analyzing $done/$total…';
+  }
+
+  @override
+  String aiReviewRedactedKey(String key) {
+    return 'Redacted key: $key';
+  }
+
+  @override
+  String aiPreviewCategoriesCount(int count) {
+    return '$count local categories';
+  }
+
+  @override
+  String get aiReviewChangeCategory => 'Change';
+
+  @override
+  String get aiReviewSkip => 'Skip';
+
+  @override
+  String aiReviewAdoptAll(int count) {
+    return 'Adopt All & Remember ($count)';
+  }
+
+  @override
+  String get aiReviewAdoptAllConfirmTitle => 'Adopt All Suggestions?';
+
+  @override
+  String aiReviewAdoptAllConfirmBody(int count) {
+    return 'Adopt $count AI suggestions and save local merchant memory rules? Manually edited transactions will never be overwritten.';
+  }
+
+  @override
+  String get aiReviewEmptyTitle => 'No uncategorized merchants remaining';
+
+  @override
+  String get aiScanTitle => 'Scan Receipt Screenshot';
+
+  @override
+  String get aiScanPrivacyTitle => 'Single-Image Direct Request';
+
+  @override
+  String get aiScanPrivacyBody =>
+      'Only the currently selected image will be sent to your configured vision model. Nothing is saved in the cloud.';
+
+  @override
+  String get aiScanPickHint =>
+      'Pick a bill screenshot or receipt photo (PNG/JPG/WEBP ≤ 4 MB)';
+
+  @override
+  String get aiScanPickFromGallery => 'From Photos';
+
+  @override
+  String get aiScanPickFromFiles => 'System Files';
+
+  @override
+  String aiScanSizeExceeded(String size) {
+    return 'Image size ($size) exceeds the 4 MB limit';
+  }
+
+  @override
+  String get aiScanStartParse => 'Analyze Screenshot';
+
+  @override
+  String get aiScanReselect => 'Reselect';
+
+  @override
+  String get aiScanReparse => 'Re-analyze';
+
+  @override
+  String get aiScanParsing => 'Recognizing amount, merchant and time…';
+
+  @override
+  String get aiScanDraftTitle => 'Review Extracted Draft';
+
+  @override
+  String get aiScanDirectionExpense => 'Expense';
+
+  @override
+  String get aiScanDirectionIncome => 'Income';
+
+  @override
+  String get aiScanAmountLabel => 'Amount (CNY)';
+
+  @override
+  String get aiScanTimeLabel => 'Transaction Time';
+
+  @override
+  String get aiScanMerchantLabel => 'Merchant / Payee';
+
+  @override
+  String get aiScanProductLabel => 'Item / Notes';
+
+  @override
+  String get aiScanCategoryLabel => 'Suggested Category';
+
+  @override
+  String get aiScanReasonTitle => 'AI Visual Rationale';
+
+  @override
+  String get aiScanConfirmCommit => 'Confirm & Save';
+
+  @override
+  String aiScanCommitDone(String merchant, String amount) {
+    return 'Saved: $merchant $amount';
+  }
+
+  @override
+  String get aiScanDuplicateTitle => 'Possible Duplicate Detected';
+
+  @override
+  String get aiScanDuplicateSkip => 'Skip Import';
+
+  @override
+  String get aiScanDuplicateForce => 'Save as New Anyway';
+
+  @override
+  String aiReviewReadyHint(int count) {
+    return '$count suggestion(s) ready (adopting also remembers the merchant)';
+  }
+
+  @override
+  String aiReviewAdoptAllDone(int count) {
+    return 'Adopted $count suggestion(s) and saved merchant memory';
+  }
+
+  @override
+  String get aiSettingsVisionUnsupportedDeepseek =>
+      'DeepSeek does not support image scanning yet; use it for categorization or fill in a vision model';
+
+  @override
+  String get aiSettingsModelNameMissing => 'No text model name configured yet';
+
+  @override
+  String get aiSettingsKeyMissing => 'No API key configured yet';
+
+  @override
+  String get aiReviewNoSuggestionYet => 'No suggestion yet';
+
+  @override
+  String get aiReviewFetchFailed => 'Could not fetch suggestions, tap to retry';
+
+  @override
+  String get aiDetailFetchFailed =>
+      'Could not fetch a suggestion. Retry, or pick a category manually below.';
+
+  @override
+  String get aiScanAmountInvalid => 'Enter a valid amount greater than 0';
+
+  @override
+  String get aiScanCommitFailed =>
+      'Could not write to your local ledger. Nothing was saved.';
+
+  @override
+  String get aiScanParseFailed =>
+      'Could not read this screenshot. Retry, or import the bill file instead.';
+
+  @override
+  String aiScanCurrentModel(String model) {
+    return 'Current model: $model';
+  }
+
+  @override
+  String aiScanExistingRecord(String date, String merchant, String amount) {
+    return 'Existing: $date · $merchant · $amount';
+  }
+
+  @override
+  String aiScanDraftRecord(String date, String merchant, String amount) {
+    return 'Draft: $date · $merchant · $amount';
+  }
+
+  @override
+  String aiScanExistingRecordSource(
+      String source, String date, String merchant, String amount) {
+    return 'Existing ($source): $date · $merchant · $amount';
+  }
+
+  @override
+  String get aiSourceWechat => 'WeChat bill';
+
+  @override
+  String get aiSourceBank => 'Bank statement';
+
+  @override
+  String get aiSourceWechatNotify => 'WeChat notification';
+
+  @override
+  String get aiSourceBankNotify => 'Bank notification';
+
+  @override
+  String get aiSourceReceipt => 'Screenshot';
+
+  @override
+  String get aiSourceManual => 'Manual entry';
+
+  @override
+  String get aiSourceSeed => 'Sample data';
+
+  @override
+  String get aiSourceImported => 'Imported';
+
+  @override
+  String get aiSourceServer => 'Synced';
+
+  @override
+  String get aiSourceOther => 'Other source';
 }

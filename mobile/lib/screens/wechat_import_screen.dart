@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/ai_assist_models.dart';
 import '../models/import_batch.dart';
 import '../models/wechat_bill_models.dart';
+import '../services/ai_assist_config_service.dart';
 import '../services/cn_bank_import_service.dart';
 import '../services/database_helper.dart';
 import '../services/log_service.dart';
@@ -13,11 +16,14 @@ import '../services/wechat_import_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
+import '../utils/list_bottom_padding.dart';
 import '../utils/local_money_format.dart';
+import '../widgets/ai_assist_status_badge.dart';
 import '../widgets/sure_button.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_icon.dart';
 import '../widgets/sure_list_group.dart';
+import 'ai_assist_entry.dart';
 import 'wechat_import_preview_screen.dart';
 
 /// Picked bill file, kept as raw bytes so no temporary path has to be retained.
@@ -50,10 +56,13 @@ class WechatImportScreen extends StatefulWidget {
   final bool showAppBar;
 
   @override
-  State<WechatImportScreen> createState() => _WechatImportScreenState();
+  State<WechatImportScreen> createState() => WechatImportScreenState();
 }
 
-class _WechatImportScreenState extends State<WechatImportScreen> {
+/// Public so the local shell can refresh the AI status card when the user
+/// toggles AI from another tab (the shell keeps all three tabs alive in an
+/// IndexedStack, so nothing rebuilds on its own).
+class WechatImportScreenState extends State<WechatImportScreen> {
   late final WechatImportService _service;
   late final CnBankImportService _bankService;
   late final BillFilePicker _pickFile;
@@ -65,6 +74,7 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
   bool _parsingBank = false;
   bool _guideExpanded = true;
   String? _revertingBatchId;
+  AiAssistConfig _aiConfig = const AiAssistConfig();
 
   @override
   void initState() {
@@ -73,6 +83,7 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
     _bankService = CnBankImportService();
     _pickFile = widget.filePicker ?? _defaultFilePicker;
     _loadBatches();
+    unawaited(_loadAiConfig());
   }
 
   static Future<PickedBillFile?> _defaultFilePicker() async {
@@ -86,6 +97,16 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
     final bytes = file.bytes;
     if (bytes == null) return null;
     return PickedBillFile(bytes: bytes, name: file.name);
+  }
+
+  /// Re-reads the AI config so the status card is not stale after the user
+  /// changes it on the "More" tab.
+  Future<void> reloadAiState() => _loadAiConfig();
+
+  Future<void> _loadAiConfig() async {
+    final config = await AiAssistConfigService.instance.loadConfig();
+    if (!mounted) return;
+    setState(() => _aiConfig = config);
   }
 
   Future<void> _loadBatches() async {
@@ -268,16 +289,18 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
         onRefresh: _loadBatches,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             SureSpacing.xl,
             SureSpacing.md,
             SureSpacing.xl,
-            SureSpacing.huge,
+            listBottomPadding(context),
           ),
           children: [
             _buildPickerCard(context),
             const SizedBox(height: SureSpacing.lg),
             _buildBankPickerCard(context),
+            const SizedBox(height: SureSpacing.lg),
+            _buildReceiptScanCard(context),
             const SizedBox(height: SureSpacing.xl),
             _buildGuideCard(context),
             const SizedBox(height: SureSpacing.xl),
@@ -387,6 +410,57 @@ class _WechatImportScreenState extends State<WechatImportScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildReceiptScanCard(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final palette = SureColors.of(context).palette;
+    final theme = Theme.of(context);
+    return SureCard(
+      elevated: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  l.aiImportCardTitle,
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: SureTokens.weightSemibold),
+                ),
+              ),
+              const SizedBox(width: SureSpacing.sm),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: AiAssistStatusBadge(config: _aiConfig),
+              ),
+            ],
+          ),
+          const SizedBox(height: SureSpacing.xs),
+          Text(
+            l.aiImportCardSubtitle,
+            style:
+                theme.textTheme.bodySmall?.copyWith(color: palette.textSecondary),
+          ),
+          const SizedBox(height: SureSpacing.lg),
+          SureButton(
+            label: l.aiImportCardButton,
+            variant: SureButtonVariant.secondary,
+            onPressed: _openReceiptScan,
+            fullWidth: true,
+            leading: const SureIcon(SureIcons.camera, size: SureIconSize.md),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openReceiptScan() async {
+    await openAiReceiptScan(context);
+    if (!mounted) return;
+    await _loadAiConfig();
   }
 
   Widget _buildGuideCard(BuildContext context) {

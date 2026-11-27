@@ -128,6 +128,13 @@ void main() {
     await tester.pumpWidget(wrap(WechatImportScreen(importService: service)));
     await settle(tester);
 
+    // The receipt-scan card now sits above the history group, so the batch row
+    // starts below the fold on the 800x600 test surface.
+    await tester.scrollUntilVisible(
+      find.text('wechat.csv'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('wechat.csv'), findsOneWidget);
 
     await tester.tap(find.text('撤销'));

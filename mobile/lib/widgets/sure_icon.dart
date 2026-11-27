@@ -116,4 +116,13 @@ abstract final class SureIcons {
   static const String smartphone = 'smartphone';
   static const String shirt = 'shirt';
   static const String bookOpen = 'book-open';
+
+  // Module 4B: opt-in AI assist (settings, suggestion cards, receipt scan).
+  static const String sparkles = 'sparkles';
+  static const String camera = 'camera';
+  static const String image = 'image';
+  static const String shieldCheck = 'shield-check';
+  static const String keyRound = 'key-round';
+  static const String eye = 'eye';
+  static const String eyeOff = 'eye-off';
 }

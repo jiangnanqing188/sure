@@ -75,6 +75,40 @@ class SureTheme {
         filled: true,
         fillColor: tokens.container,
       ),
+      // Material 3 draws an off switch as a 2dp outline plus a filled track,
+      // and takes the outline from `ColorScheme.outline` — which this theme
+      // pins to `borderSecondary` (10% black), with the off track from
+      // `surfaceContainerHighest` (0xF7F7F7). On a white Sure card both are
+      // near-white: an off switch read as empty space, and a disabled one (12%
+      // outline, 38% knob) was worse — measured 1.3:1 against the card, far
+      // under the 3:1 a control boundary needs. Pin the switch to Sure neutrals
+      // (outline contrast 4.7:1 light, 11.5:1 dark): a mid-grey outline for
+      // every not-on state, and the disabled state carried by a lighter knob
+      // and track rather than by removing the edge.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return tokens.textSubdued;
+          return states.contains(WidgetState.selected)
+              ? null
+              : tokens.textSecondary;
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) return tokens.surfaceInset;
+          return states.contains(WidgetState.selected)
+              ? null
+              : tokens.surfaceInsetHover;
+        }),
+        // The outline is the edge that makes the pill readable at all, so it
+        // stays at full strength for every not-on state, disabled included:
+        // dropping it is exactly what made the control disappear.
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected) &&
+              !states.contains(WidgetState.disabled)) {
+            return null;
+          }
+          return tokens.textSecondary;
+        }),
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(double.infinity, 50),

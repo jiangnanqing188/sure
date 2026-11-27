@@ -63,12 +63,19 @@ class LocalStatusBadge extends StatelessWidget {
             SureIcon(icon!, size: SureIconSize.xs, color: color),
             const SizedBox(width: 3),
           ],
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: color,
-                  fontWeight: SureTokens.weightMedium,
-                ),
+          // Flexible + ellipsis so a caller that caps the badge width (long
+          // model names on a 360dp row) shrinks the label instead of
+          // overflowing its Row.
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: color,
+                    fontWeight: SureTokens.weightMedium,
+                  ),
+            ),
           ),
         ],
       ),

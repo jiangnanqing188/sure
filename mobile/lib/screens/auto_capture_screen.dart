@@ -8,6 +8,7 @@ import '../services/wechat_import_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
+import '../utils/list_bottom_padding.dart';
 import '../utils/local_money_format.dart';
 import '../widgets/sure_button.dart';
 import '../widgets/sure_card.dart';
@@ -158,11 +159,11 @@ class _AutoCaptureScreenState extends State<AutoCaptureScreen>
           : RefreshIndicator(
               onRefresh: _loadState,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   SureSpacing.xl,
                   SureSpacing.md,
                   SureSpacing.xl,
-                  SureSpacing.huge,
+                  listBottomPadding(context),
                 ),
                 children: [
                   _buildNotificationCard(context, theme),

@@ -3352,6 +3352,721 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{amount} of refunds matched no purchase and is deducted from total expenses, not from any category'**
   String localCashFlowUnattributedRefund(String amount);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Assist (Optional)'**
+  String get aiMoreSectionTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Auto-Categorize (Optional)'**
+  String get aiMoreSettingsTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Redacted merchant suggestions & model settings'**
+  String get aiMoreSettingsSubtitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending AI Category Suggestions'**
+  String get aiMoreReviewTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Review uncategorized merchants in batch'**
+  String get aiMoreReviewSubtitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String aiMoreReviewCountBadge(int count);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt & Bill Screenshot Scan'**
+  String get aiMoreScanTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a screenshot or receipt photo to parse'**
+  String get aiMoreScanSubtitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Off · Offline'**
+  String get aiStatusOffOffline;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {model}'**
+  String aiStatusOnModel(String model);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Bill or Receipt Image (Optional AI)'**
+  String get aiImportCardTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports WeChat/bank screenshots and paper receipts. Requires your own vision model key; only the selected image is sent.'**
+  String get aiImportCardSubtitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Screenshot or Receipt'**
+  String get aiImportCardButton;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Model Key Required'**
+  String get aiGateDialogTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot scanning is optional and disabled by default so the app stays offline. When enabled, only the single image you pick is sent to your configured vision model without cloud storage.'**
+  String get aiGateDialogBody;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Please add a vision model name (e.g. qwen-vl-plus or gpt-4o-mini) in AI settings before scanning screenshots.'**
+  String get aiGateDialogVisionMissing;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Offline'**
+  String get aiGateDialogStayOffline;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure AI Key'**
+  String get aiGateDialogGoSettings;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Vision Model'**
+  String get aiGateDialogGoVisionModel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Assist Settings'**
+  String get aiSettingsTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Local-First Privacy Guarantee'**
+  String get aiSettingsPrivacyBannerTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled by default with zero outbound requests. Only redacted merchant summaries are sent on your action—transaction IDs, card numbers, phone numbers, and full bills are never uploaded.'**
+  String get aiSettingsPrivacyBannerBody;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable AI Categorization & Receipt Scan (Optional)'**
+  String get aiSettingsMasterToggle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, the app stays 100% offline using local rules only'**
+  String get aiSettingsMasterToggleSubtitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider Presets (Tap to Fill)'**
+  String get aiSettingsProviderPresets;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get aiSettingsPresetCustom;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get aiSettingsBaseUrlLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'https://api.deepseek.com/v1'**
+  String get aiSettingsBaseUrlHint;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Text Model (for categorization)'**
+  String get aiSettingsTextModelLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Vision Model (optional, for receipt scan)'**
+  String get aiSettingsVisionModelLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank for text categorization only'**
+  String get aiSettingsVisionModelHint;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key (stored encrypted on device)'**
+  String get aiSettingsApiKeyLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted locally via Android Keystore'**
+  String get aiSettingsApiKeyHelper;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get aiSettingsApiKeyClear;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Redaction & Outbound Control'**
+  String get aiSettingsRedactSection;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Omit exact amount (send range bucket only)'**
+  String get aiSettingsHideExactAmount;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'For example, ¥38.50 is redacted to \"10-50 CNY\"'**
+  String get aiSettingsHideExactAmountSubtitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Redacted Outbound Payload Preview'**
+  String get aiSettingsPreviewTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Always stripped: transaction ID, card number, phone number, account ID'**
+  String get aiSettingsPreviewExcluded;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Connection'**
+  String get aiSettingsTestConnection;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing…'**
+  String get aiSettingsTesting;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected: model responded normally ({ms} ms)'**
+  String aiSettingsTestSuccess(int ms);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed: invalid API key or permission (HTTP {code})'**
+  String aiSettingsTestFailedAuth(int code);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection timed out: check network or Base URL'**
+  String get aiSettingsTestFailedNetwork;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Settings'**
+  String get aiSettingsSave;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI settings saved'**
+  String get aiSettingsSaved;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved (AI is off; staying 100% offline)'**
+  String get aiSettingsSavedOffline;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest Category with AI'**
+  String get aiDetailRequestButton;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Suggestion · Pending'**
+  String get aiDetailPendingBadge;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% confidence'**
+  String aiDetailConfidence(int percent);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested: {category}'**
+  String aiDetailRecommendedCategory(String category);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Adopt & Remember'**
+  String get aiDetailAdoptAndRemember;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Adopt Only'**
+  String get aiDetailAdoptOnce;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get aiDetailDismiss;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Requesting redacted suggestion…'**
+  String get aiDetailLoading;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Adopted \"{category}\" and remembered \"{merchant}\"'**
+  String aiDetailAdoptedSnack(String category, String merchant);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending AI Suggestions'**
+  String get aiReviewTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} uncategorized merchants'**
+  String aiReviewSummaryHeader(int count);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Only normalized merchant, item summary & amount range are sent'**
+  String get aiReviewPrivacyHint;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch AI Suggestions'**
+  String get aiReviewFetchAllButton;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing {done}/{total}…'**
+  String aiReviewFetchingProgress(int done, int total);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Redacted key: {key}'**
+  String aiReviewRedactedKey(String key);
+
+  /// Placeholder for the categories array in the redacted payload preview.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} local categories'**
+  String aiPreviewCategoriesCount(int count);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get aiReviewChangeCategory;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get aiReviewSkip;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Adopt All & Remember ({count})'**
+  String aiReviewAdoptAll(int count);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Adopt All Suggestions?'**
+  String get aiReviewAdoptAllConfirmTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Adopt {count} AI suggestions and save local merchant memory rules? Manually edited transactions will never be overwritten.'**
+  String aiReviewAdoptAllConfirmBody(int count);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'No uncategorized merchants remaining'**
+  String get aiReviewEmptyTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan Receipt Screenshot'**
+  String get aiScanTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Single-Image Direct Request'**
+  String get aiScanPrivacyTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the currently selected image will be sent to your configured vision model. Nothing is saved in the cloud.'**
+  String get aiScanPrivacyBody;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a bill screenshot or receipt photo (PNG/JPG/WEBP ≤ 4 MB)'**
+  String get aiScanPickHint;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'From Photos'**
+  String get aiScanPickFromGallery;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'System Files'**
+  String get aiScanPickFromFiles;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Image size ({size}) exceeds the 4 MB limit'**
+  String aiScanSizeExceeded(String size);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyze Screenshot'**
+  String get aiScanStartParse;
+
+  /// Button that re-opens the image picker after a picture is chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Reselect'**
+  String get aiScanReselect;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-analyze'**
+  String get aiScanReparse;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing amount, merchant and time…'**
+  String get aiScanParsing;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Extracted Draft'**
+  String get aiScanDraftTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get aiScanDirectionExpense;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get aiScanDirectionIncome;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (CNY)'**
+  String get aiScanAmountLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction Time'**
+  String get aiScanTimeLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant / Payee'**
+  String get aiScanMerchantLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Item / Notes'**
+  String get aiScanProductLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested Category'**
+  String get aiScanCategoryLabel;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI Visual Rationale'**
+  String get aiScanReasonTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & Save'**
+  String get aiScanConfirmCommit;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {merchant} {amount}'**
+  String aiScanCommitDone(String merchant, String amount);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible Duplicate Detected'**
+  String get aiScanDuplicateTitle;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip Import'**
+  String get aiScanDuplicateSkip;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as New Anyway'**
+  String get aiScanDuplicateForce;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} suggestion(s) ready (adopting also remembers the merchant)'**
+  String aiReviewReadyHint(int count);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Adopted {count} suggestion(s) and saved merchant memory'**
+  String aiReviewAdoptAllDone(int count);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek does not support image scanning yet; use it for categorization or fill in a vision model'**
+  String get aiSettingsVisionUnsupportedDeepseek;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'No text model name configured yet'**
+  String get aiSettingsModelNameMissing;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'No API key configured yet'**
+  String get aiSettingsKeyMissing;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggestion yet'**
+  String get aiReviewNoSuggestionYet;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not fetch suggestions, tap to retry'**
+  String get aiReviewFetchFailed;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not fetch a suggestion. Retry, or pick a category manually below.'**
+  String get aiDetailFetchFailed;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount greater than 0'**
+  String get aiScanAmountInvalid;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not write to your local ledger. Nothing was saved.'**
+  String get aiScanCommitFailed;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this screenshot. Retry, or import the bill file instead.'**
+  String get aiScanParseFailed;
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Current model: {model}'**
+  String aiScanCurrentModel(String model);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing: {date} · {merchant} · {amount}'**
+  String aiScanExistingRecord(String date, String merchant, String amount);
+
+  /// Phase 4B optional AI assist UI.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft: {date} · {merchant} · {amount}'**
+  String aiScanDraftRecord(String date, String merchant, String amount);
+
+  /// Duplicate warning line naming where the existing record came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing ({source}): {date} · {merchant} · {amount}'**
+  String aiScanExistingRecordSource(
+      String source, String date, String merchant, String amount);
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'WeChat bill'**
+  String get aiSourceWechat;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank statement'**
+  String get aiSourceBank;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'WeChat notification'**
+  String get aiSourceWechatNotify;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank notification'**
+  String get aiSourceBankNotify;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get aiSourceReceipt;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual entry'**
+  String get aiSourceManual;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample data'**
+  String get aiSourceSeed;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get aiSourceImported;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get aiSourceServer;
+
+  /// Transaction source label.
+  ///
+  /// In en, this message translates to:
+  /// **'Other source'**
+  String get aiSourceOther;
 }
 
 class _AppLocalizationsDelegate

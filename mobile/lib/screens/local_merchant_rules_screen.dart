@@ -8,6 +8,7 @@ import '../services/wechat_import_service.dart';
 import '../theme/sure_colors.dart';
 import '../theme/sure_spacing.dart';
 import '../theme/sure_tokens.dart';
+import '../utils/list_bottom_padding.dart';
 import '../widgets/sure_button.dart';
 import '../widgets/sure_card.dart';
 import '../widgets/sure_icon.dart';
@@ -91,11 +92,11 @@ class _LocalMerchantRulesScreenState extends State<LocalMerchantRulesScreen> {
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             SureSpacing.xl,
             SureSpacing.md,
             SureSpacing.xl,
-            SureSpacing.huge,
+            listBottomPadding(context),
           ),
           children: [
             if (_loading)

@@ -118,19 +118,27 @@ class _SureButtonState extends State<SureButton> {
     // explicit color still win.
     final content = IconTheme.merge(
       data: IconThemeData(color: style.foreground),
-      child: Row(
-        mainAxisSize: widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (leading != null) ...[
-            leading,
-            const SizedBox(width: SureSpacing.md),
-          ],
-          // Flex only when full-width (bounded). A bare Flexible in a min-size
-          // Row asserts under unbounded horizontal constraints, so an inline
-          // button passes the self-sizing label directly.
-          if (widget.fullWidth) Flexible(child: label) else label,
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // A Flexible child asserts under unbounded horizontal constraints, so
+          // the label only becomes shrinkable when the parent actually bounds
+          // the button's width — which includes a plain `Expanded` wrapper at
+          // the call site, where an enlarged system font would otherwise
+          // overflow the row instead of ellipsizing.
+          final canShrink = constraints.hasBoundedWidth;
+          return Row(
+            mainAxisSize:
+                widget.fullWidth ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (leading != null) ...[
+                leading,
+                const SizedBox(width: SureSpacing.md),
+              ],
+              if (canShrink) Flexible(child: label) else label,
+            ],
+          );
+        },
       ),
     );
 

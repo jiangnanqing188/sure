@@ -240,4 +240,43 @@ void main() {
       48,
     );
   });
+
+  testWidgets('label ellipsizes instead of overflowing a narrow Expanded slot',
+      (tester) async {
+    // Regression: inside a bounded slot (Expanded in a bottom action bar) the
+    // label was a plain Text in a min-size Row, so an enlarged system font
+    // pushed the row past its slot and overflowed horizontally on a 360dp
+    // phone at 2x text scale. Bounded width must make the label shrinkable.
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SureTheme.light,
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+          child: Scaffold(
+            body: SizedBox(
+              width: 240,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SureButton(
+                      label: '确认入账（5 笔）',
+                      onPressed: () {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final label = tester.widget<Text>(find.text('确认入账（5 笔）'));
+    expect(label.overflow, TextOverflow.ellipsis);
+    expect(
+      tester.getSize(find.byType(SureButton)).width,
+      lessThanOrEqualTo(240),
+    );
+  });
 }
