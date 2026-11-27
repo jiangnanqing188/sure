@@ -68,11 +68,6 @@ class MercuryAccount::Processor
     end
 
     def report_exception(error, context)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(
-          mercury_account_id: mercury_account.id,
-          context: context
-        )
-      end
+      Rails.logger.error "MercuryAccount::Processor - #{context} error for #{mercury_account.id}: #{error.class} - #{error.message}"
     end
 end

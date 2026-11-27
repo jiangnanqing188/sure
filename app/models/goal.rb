@@ -1534,7 +1534,6 @@ class Goal < ApplicationRecord
       # Degrade gracefully (chart drops to target-line-only) but surface
       # the failure; silent fallbacks here masked real Builder bugs.
       Rails.logger.error("Goal##{id} balance series failed: #{e.class}: #{e.message}")
-      Sentry.capture_exception(e) if defined?(Sentry)
       []
     end
 

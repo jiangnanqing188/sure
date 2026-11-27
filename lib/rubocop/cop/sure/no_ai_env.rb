@@ -14,7 +14,7 @@ module RuboCop
       #   # good
       #   Ai.plan(:categorize, family:).model.name
       #
-      # LANGFUSE_*, AI_DEBUG_MODE (an operator's logging switch) and the proxy variables aren't AI
+      # AI_DEBUG_MODE (an operator's logging switch) and the proxy variables aren't AI
       # configuration and aren't flagged.
       class NoAiEnv < Base
         MSG = "Read AI configuration through Ai::Config (Ai.plan, Ai.available?), not ENV. " \

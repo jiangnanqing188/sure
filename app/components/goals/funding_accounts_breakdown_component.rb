@@ -97,7 +97,6 @@ class Goals::FundingAccountsBreakdownComponent < ApplicationComponent
       end
     rescue StandardError => e
       Rails.logger.error("Inflow totals map for goal #{goal.id} failed: #{e.class}: #{e.message}")
-      Sentry.capture_exception(e) if defined?(Sentry)
       {}
     end
 end

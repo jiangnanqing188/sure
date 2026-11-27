@@ -232,8 +232,8 @@ backoff silently never runs.
 ## Evals
 
 `Eval::ProviderFactory` builds the provider for a run, taking per-run overrides
-the registry deliberately does not accept. Add a branch there — both
-`Eval::Runners::Base` and `Eval::Langfuse::ExperimentRunner` go through it.
+the registry deliberately does not accept. Add a branch there —
+`Eval::Runners::Base` goes through it.
 
 A classification provider spending one request per sample can attribute cost per
 sample, which is what makes `cost_per_sample` meaningful. Carry `usage` on the

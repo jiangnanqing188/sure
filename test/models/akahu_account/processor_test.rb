@@ -57,14 +57,6 @@ class AkahuAccount::ProcessorTest < ActiveSupport::TestCase
 
     @akahu_account.stubs(:current_account).returns(@account)
     @account.stubs(:update!).raises(error)
-    scope = RecordingSentryScope.new
-    Sentry.expects(:capture_exception).with do |captured_error|
-      captured_error.is_a?(AkahuAccount::Processor::SanitizedProcessingError) &&
-        !captured_error.equal?(error) &&
-        captured_error.cause.nil? &&
-        captured_error.message == "Akahu account processing failed" &&
-        !captured_error.message.include?(sensitive_message)
-    end.yields(scope).once
     Rails.logger.expects(:error).with do |message|
       message.include?("akahu_account_id=#{@akahu_account.id}") &&
         message.include?("error_class=RuntimeError") &&
@@ -74,23 +66,6 @@ class AkahuAccount::ProcessorTest < ActiveSupport::TestCase
     assert_raises(RuntimeError) do
       AkahuAccount::Processor.new(@akahu_account).process
     end
-
-    assert_equal(
-      {
-        akahu_account_id: @akahu_account.id,
-        context: "account",
-        error_class: "RuntimeError"
-      },
-      scope.tags
-    )
-    assert_equal(
-      {
-        akahu_account_id: @akahu_account.id,
-        context: "account",
-        error_class: "RuntimeError"
-      },
-      scope.contexts["akahu_account_processor"]
-    )
   end
 
   test "logs transaction processing failures without raw exception message" do
@@ -98,14 +73,6 @@ class AkahuAccount::ProcessorTest < ActiveSupport::TestCase
     error = RuntimeError.new(sensitive_message)
 
     AkahuAccount::Transactions::Processor.any_instance.stubs(:process).raises(error)
-    scope = RecordingSentryScope.new
-    Sentry.expects(:capture_exception).with do |captured_error|
-      captured_error.is_a?(AkahuAccount::Processor::SanitizedProcessingError) &&
-        !captured_error.equal?(error) &&
-        captured_error.cause.nil? &&
-        captured_error.message == "Akahu account processing failed" &&
-        !captured_error.message.include?(sensitive_message)
-    end.yields(scope).once
     Rails.logger.expects(:error).with do |message|
       message.include?("akahu_account_id=#{@akahu_account.id}") &&
         message.include?("error_class=RuntimeError") &&
@@ -115,39 +82,6 @@ class AkahuAccount::ProcessorTest < ActiveSupport::TestCase
     result = AkahuAccount::Processor.new(@akahu_account).process
 
     assert_equal false, result[:success]
-    assert_equal(
-      {
-        akahu_account_id: @akahu_account.id,
-        context: "transactions",
-        error_class: "RuntimeError"
-      },
-      scope.tags
-    )
-    assert_equal(
-      {
-        akahu_account_id: @akahu_account.id,
-        context: "transactions",
-        error_class: "RuntimeError"
-      },
-      scope.contexts["akahu_account_processor"]
-    )
-  end
-
-  class RecordingSentryScope
-    attr_reader :tags, :contexts
-
-    def initialize
-      @tags = {}
-      @contexts = {}
-    end
-
-    def set_tags(tags)
-      @tags.merge!(tags)
-    end
-
-    def set_context(name, context)
-      @contexts[name] = context
-    end
   end
 
   private

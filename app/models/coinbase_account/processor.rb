@@ -601,15 +601,10 @@ class CoinbaseAccount::Processor
       end
     end
 
-    # Reports errors to Sentry with context tags.
-    # @param error [Exception] The error to report
+    # Logs processing errors with context.
+    # @param error [Exception] The error to log
     # @param context [String] Processing context (e.g., "account", "trades")
     def report_exception(error, context)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(
-          coinbase_account_id: coinbase_account.id,
-          context: context
-        )
-      end
+      Rails.logger.error "CoinbaseAccount::Processor - #{context} error for #{coinbase_account.id}: #{error.class} - #{error.message}"
     end
 end

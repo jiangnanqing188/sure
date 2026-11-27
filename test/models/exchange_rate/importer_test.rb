@@ -475,11 +475,7 @@ class ExchangeRate::ImporterTest < ActiveSupport::TestCase
              .returns(provider_error_response(StandardError.new("no KZT/RUB")))
     @provider.expects(:fetch_exchange_rates).with(from: "KZT", to: "USD", **window)
              .returns(provider_error_response(StandardError.new("no KZT/USD")))
-    Sentry.expects(:capture_exception).with do |error, options|
-      error.is_a?(ExchangeRate::Importer::MissingExchangeRateError) &&
-        error.message.include?("Provider error: no KZT/RUB") &&
-        options == { level: :warning }
-    end
+    Rails.logger.expects(:warn).with(regexp_matches(/Provider error: no KZT\/RUB/)).once
 
     ExchangeRate::Importer.new(
       exchange_rate_provider: @provider,

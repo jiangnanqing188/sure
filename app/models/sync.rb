@@ -379,20 +379,15 @@ class Sync < ApplicationRecord
       report_error(e)
     end
 
-    def report_error(error)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(sync_id: id)
-      end
+    def report_error(_error)
+      # Local-only mode: sync errors are persisted on the Sync record and logged locally.
     end
 
     def report_warnings
       todays_sync_count = syncable.syncs.where(created_at: Date.current.all_day).count
 
       if todays_sync_count > 10
-        Sentry.capture_exception(
-          Error.new("#{syncable_type} (#{syncable.id}) has exceeded 10 syncs today (count: #{todays_sync_count})"),
-          level: :warning
-        )
+        Rails.logger.warn("#{syncable_type} (#{syncable.id}) has exceeded 10 syncs today (count: #{todays_sync_count})")
       end
     end
 

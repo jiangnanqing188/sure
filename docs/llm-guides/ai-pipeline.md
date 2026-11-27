@@ -13,7 +13,7 @@ flowchart LR
   R --> I["Ai::Transport::Instrumenter<br/>attempt budget"]
   I --> S[("model server")]
   R -. "usage.ruby_llm" .-> U["UsageSubscriber → llm_usages"]
-  T -. "*.ai" .-> L["Langfuse (content mode)<br/>DebugLogEntry"]
+  T -. "*.ai" .-> L["DebugLogSubscriber → DebugLogEntry"]
 ```
 
 **Where things live**
@@ -26,7 +26,7 @@ flowchart LR
 | Errors | `app/models/ai/error.rb` |
 | Token counts and cost | `app/models/ai/tokens.rb` |
 | Usage owner, workflow and attempt budget around a call | `app/models/ai/call_context.rb`, `transport/instrumenter.rb` |
-| Usage rows, the debug log, tracing modes, secret scrubbing | `app/models/ai/instrumentation/*` |
+| Usage rows, the debug log, secret scrubbing | `app/models/ai/instrumentation/*` |
 
 **Rules**
 
@@ -39,7 +39,7 @@ flowchart LR
   anywhere else under `app/models/ai/`.
 - **Use RubyLLM's public API only**: `RubyLLM.context`, `Context#chat`/`#embed`,
   `Chat#generate`, the `with_*` setters, `RubyLLM::Tool`, `RubyLLM.workflow`,
-  `RubyLLM.with_usage_owner`, `RubyLLM::OpenTelemetry.enable`. Nothing marked `:nodoc:`.
+  `RubyLLM.with_usage_owner`. Nothing marked `:nodoc:`.
   `test/architecture/ai_transport_contract_test.rb` lists the surface Sure uses.
 - **RubyLLM never retries.** Every context has `max_retries = 0`; `Ai::Transport::Base#attempt`
   retries rate limits, 5xx and timeouts up to the endpoint's `max_retries`. RubyLLM retries

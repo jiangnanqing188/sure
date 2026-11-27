@@ -4,22 +4,16 @@ class Provider::Anthropic::ProviderMerchantEnhancer
 
   TOOL_NAME = "report_enhancements".freeze
 
-  attr_reader :client, :model, :merchants, :langfuse_trace, :family
+  attr_reader :client, :model, :merchants, :family
 
-  def initialize(client, model:, merchants: [], langfuse_trace: nil, family: nil)
+  def initialize(client, model:, merchants: [], family: nil)
     @client = client
     @model = model
     @merchants = merchants
-    @langfuse_trace = langfuse_trace
     @family = family
   end
 
   def enhance_merchants
-    span = langfuse_trace&.generation(name: "enhance_provider_merchants_api_call", model: model, input: {
-      model: model,
-      merchants: merchants
-    })
-
     response = create_structured_message(
       tool_name: TOOL_NAME,
       operation: "enhance_provider_merchants",
@@ -36,10 +30,8 @@ class Provider::Anthropic::ProviderMerchantEnhancer
 
     record_usage(model, response.usage, operation: "enhance_provider_merchants", metadata: { merchant_count: merchants.size })
 
-    span&.end(output: result.map(&:to_h), usage: usage_hash(response.usage))
     result
   rescue => e
-    span&.end(output: { error: e.message }, level: "ERROR")
     record_usage_error(model, operation: "enhance_provider_merchants", error: e, metadata: { merchant_count: merchants.size })
     raise
   end

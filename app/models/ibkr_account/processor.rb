@@ -170,16 +170,10 @@ class IbkrAccount::Processor
         Rails.logger.error(
           "IbkrAccount::Processor - Failed to repair opening anchor for account #{account.id}: #{result.error}"
         )
-        Sentry.capture_message(result.error)
       end
     end
 
     def report_exception(error, context)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(
-          ibkr_account_id: ibkr_account.id,
-          context: context
-        )
-      end
+      Rails.logger.error "IbkrAccount::Processor - #{context} error for #{ibkr_account.id}: #{error.class} - #{error.message}"
     end
 end

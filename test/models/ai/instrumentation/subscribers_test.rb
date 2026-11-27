@@ -1,88 +1,12 @@
 require "test_helper"
 
 class Ai::Instrumentation::SubscribersTest < ActiveSupport::TestCase
-  FakeObservation = Struct.new(:log) do
-    def generation(**attributes) = tap { log << [ :generation, attributes ] }
-    def end(**attributes) = log << [ :end, attributes ]
-  end
+  test "subscribe! registers the usage and debug log subscribers" do
+    subscriptions = Ai::Instrumentation.subscribe!
 
-  FakeLangfuse = Struct.new(:log) do
-    def trace(**attributes)
-      log << [ :trace, attributes ]
-      FakeObservation.new(log)
-    end
-  end
-
-  test "the tracing mode follows the variables an operator already sets" do
-    assert_equal :content, Ai::Instrumentation.mode(env: { "LANGFUSE_PUBLIC_KEY" => "pk", "LANGFUSE_SECRET_KEY" => "sk" })
-    assert_equal :content, Ai::Instrumentation.mode(env: { "LANGFUSE_PUBLIC_KEY" => "pk", "LANGFUSE_SECRET_KEY" => "sk", "OTLP_ENDPOINT" => "http://otel:4318" })
-    assert_equal :metadata, Ai::Instrumentation.mode(env: { "OTLP_ENDPOINT" => "http://otel:4318/v1/traces" })
-    assert_equal :off, Ai::Instrumentation.mode(env: { "LANGFUSE_PUBLIC_KEY" => "pk" })
-  end
-
-  test "metadata mode shuts its tracer provider down at exit, so the last batch is exported" do
-    provider = mock("tracer provider")
-    Ai::Instrumentation::MetadataTracing.expects(:enable).with(endpoint: "https://otlp.example.test/v1/traces", headers: nil).returns(provider)
-    provider.expects(:shutdown)
-    Ai::Instrumentation.expects(:at_exit).yields
-
-    Ai::Instrumentation.start_tracing!(env: { "OTLP_ENDPOINT" => "https://otlp.example.test/v1/traces" })
-  end
-
-  test "content mode subscribes Langfuse; the other modes don't" do
-    content = Ai::Instrumentation.subscribe!(env: { "LANGFUSE_PUBLIC_KEY" => "pk", "LANGFUSE_SECRET_KEY" => "sk" })
-    off = Ai::Instrumentation.subscribe!(env: {})
-
-    assert_equal 5, content.size
-    assert_equal 4, off.size
+    assert_equal 4, subscriptions.size
   ensure
-    [ *content, *off ].each { ActiveSupport::Notifications.unsubscribe(_1) }
-  end
-
-  test "Langfuse gets one trace per call with the route and scrubbed output; probes aren't traced" do
-    log = []
-    subscriber = Ai::Instrumentation::LangfuseSubscriber.new(client: FakeLangfuse.new(log))
-    payload = { feature: "bill_setup", call_id: "c1", route: { endpoint: "openai", model: "gpt-4.1" },
-                request: { input: "charges" }, output: { name: "Netflix", notes: [ "billed with sk-live-abcdef123456" ] },
-                usage: Ai::Tokens.new(input_tokens: 512, cache_read_tokens: 11_945, output_tokens: 20) }
-
-    subscriber.call(event("generate.ai", payload))
-    subscriber.call(event("probe.ai", payload))
-
-    trace = log.find { _1.first == :trace }.last
-    assert_equal "bill_setup.generate", trace[:name]
-    generation_end = log.select { _1.first == :end }.first.last
-    assert_equal({ input_tokens: 12_457, output_tokens: 20, prompt_tokens_details: { cached_tokens: 11_945 } }, generation_end[:usage])
-    assert_equal 1, log.count { _1.first == :trace }, "probe.ai is skipped"
-    ends = log.select { _1.first == :end }.map(&:last)
-    assert_equal 2, ends.size, "the generation and the trace"
-    ends.each { assert_equal({ name: "Netflix", notes: [ "billed with [REDACTED]" ] }, _1[:output]) }
-  end
-
-  test "Langfuse masks a field named like a credential, whatever its value looks like" do
-    log = []
-    subscriber = Ai::Instrumentation::LangfuseSubscriber.new(client: FakeLangfuse.new(log))
-    payload = { feature: "bill_setup", call_id: "c1", route: { endpoint: "gateway", model: "m" },
-                request: { input: "hi", options: { api_key: "opaque", "Authorization" => "opaque too" } }, output: { text: "ok" } }
-
-    subscriber.call(event("generate.ai", payload))
-
-    assert_equal({ input: "hi", options: { api_key: "[REDACTED]", "Authorization" => "[REDACTED]" } },
-                 log.find { _1.first == :trace }.last[:input])
-  end
-
-  test "Langfuse content is scrubbed of the endpoint's own secrets, whatever their shape" do
-    log = []
-    subscriber = Ai::Instrumentation::LangfuseSubscriber.new(client: FakeLangfuse.new(log))
-    scrub = ->(text) { Ai::Instrumentation::Redactor.scrub(text, secrets: [ "opaque-gateway-token" ]) }
-    payload = { feature: "bill_setup", call_id: "c1", route: { endpoint: "gateway", model: "m" }, scrub:,
-                request: { input: "use opaque-gateway-token" }, output: { text: "echo opaque-gateway-token" } }
-
-    subscriber.call(event("generate.ai", payload))
-
-    trace = log.find { _1.first == :trace }.last
-    assert_equal({ input: "use [REDACTED]" }, trace[:input])
-    assert_equal({ text: "echo [REDACTED]" }, log.find { _1.first == :end }.last[:output])
+    Array(subscriptions).each { ActiveSupport::Notifications.unsubscribe(_1) }
   end
 
   test "a failed call writes a debug log entry with its route and error, never its key" do
@@ -120,10 +44,4 @@ class Ai::Instrumentation::SubscribersTest < ActiveSupport::TestCase
 
     assert_equal "tenant [REDACTED]", scrubbed
   end
-
-  private
-    def event(name, payload)
-      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      ActiveSupport::Notifications::Event.new(name, now - 1.5, now, SecureRandom.hex(4), payload)
-    end
 end

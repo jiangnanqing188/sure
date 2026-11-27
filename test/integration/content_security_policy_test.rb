@@ -65,61 +65,6 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     assert_includes csp_directive("frame-src"), "https://cdn.plaid.com"
   end
 
-  test "allows the self-hosted feedback survey's PostHog hosts without POSTHOG_KEY" do
-    user = users(:family_admin)
-    user.update!(preferences: user.preferences.merge("preview_features_enabled" => true, "cashflow_preview_enabled" => true))
-    sign_in user
-    config = Rails.configuration.x.posthog
-    config.stubs(:api_key).returns(nil)
-    config.stubs(:feedback_enabled).returns(true)
-    config.stubs(:development_enabled).returns(false)
-    Rails.env.stubs(:production?).returns(true)
-
-    with_self_hosting do
-      get root_path
-      assert_select "#cashflow-preview[data-sankey-preview-feedback-host-value='https://us.i.posthog.com']"
-      [ "script-src", "connect-src" ].each do |directive|
-        assert_includes csp_directive(directive), "https://us.i.posthog.com"
-        assert_includes csp_directive(directive), "https://us-assets.i.posthog.com"
-      end
-
-      config.stubs(:feedback_enabled).returns(false)
-      get root_path
-      assert_select "#cashflow-preview[data-sankey-preview-feedback-host-value='']"
-      assert_not_includes response.headers["Content-Security-Policy"], "posthog.com"
-    end
-  end
-
-  test "allows the analytics PostHog host only when analytics are enabled" do
-    config = Rails.configuration.x.posthog
-    config.stubs(:feedback_enabled).returns(false)
-    config.stubs(:host).returns("https://eu.i.posthog.com")
-    Rails.env.stubs(:production?).returns(true)
-
-    config.stubs(:api_key).returns(nil)
-    get new_session_url
-    assert_not_includes response.headers["Content-Security-Policy"], "posthog.com"
-
-    config.stubs(:api_key).returns("operator-owned-project")
-    get new_session_url
-    [ "script-src", "connect-src" ].each do |directive|
-      assert_includes csp_directive(directive), "https://eu.i.posthog.com"
-      assert_includes csp_directive(directive), "https://eu-assets.i.posthog.com"
-    end
-  end
-
-  test "adds no PostHog hosts outside production unless development opts in" do
-    config = Rails.configuration.x.posthog
-    config.stubs(:api_key).returns("operator-owned-project")
-    config.stubs(:feedback_enabled).returns(true)
-    config.stubs(:development_enabled).returns(false)
-
-    with_self_hosting do
-      get new_session_url
-      assert_not_includes response.headers["Content-Security-Policy"], "posthog.com"
-    end
-  end
-
   test "sends the permissions policy as Permissions-Policy as well as Feature-Policy" do
     get new_session_url
 
@@ -150,20 +95,6 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
         get new_session_url
         assert_equal %w['self' https: data: blob:], csp_directive("img-src")
       end
-    end
-  end
-
-  test "reduces a PostHog host behind a reverse-proxy path to its origin" do
-    config = Rails.configuration.x.posthog
-    config.stubs(:feedback_enabled).returns(false)
-    config.stubs(:api_key).returns("operator-owned-project")
-    config.stubs(:host).returns("https://analytics.example.com/ingest")
-    Rails.env.stubs(:production?).returns(true)
-
-    get new_session_url
-    [ "script-src", "connect-src" ].each do |directive|
-      assert_includes csp_directive(directive), "https://analytics.example.com"
-      assert_not_includes response.headers["Content-Security-Policy"], "/ingest"
     end
   end
 

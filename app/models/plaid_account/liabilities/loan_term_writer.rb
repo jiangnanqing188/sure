@@ -98,9 +98,8 @@ module PlaidAccount::Liabilities::LoanTermWriter
 
     # `enrich_attributes` saves with `save`, so a refusal returns false where
     # `update!` raised into PlaidAccount::Processor#process_liabilities's
-    # rescue, which sent it to Sentry. Both are kept: the debug log for support,
-    # filtered by the connection, and Sentry so a refusal that recurs every
-    # sync still shows in error monitoring. The errors are passed in because
+    # rescue. Record it in DebugLogEntry (filtered by connection) so a refusal
+    # that recurs every sync remains visible. The errors are passed in because
     # the loan has been reloaded by the time this runs.
     def report_refusal(loan, attributes, errors)
       message = "Plaid loan terms refused by the model"
@@ -119,10 +118,5 @@ module PlaidAccount::Liabilities::LoanTermWriter
           errors: errors
         }
       )
-
-      Sentry.capture_message(message, level: :warning) do |scope|
-        scope.set_tags(plaid_account_id: plaid_account.id)
-        scope.set_context("plaid_loan_terms", { loan_id: loan.id, attributes: attributes, errors: errors })
-      end
     end
 end

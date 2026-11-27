@@ -16,22 +16,18 @@ class WiseItem::SyncerTest < ActiveSupport::TestCase
     assert wise_item.reload.requires_update?
   end
 
-  test "a failed sync reaches Sentry once, without the safe error carrying it as its cause" do
+  test "a failed sync raises a safe error without carrying the raw error as its cause" do
     wise_item = wise_items(:one)
     error = StandardError.new("raw provider failure")
-    WiseItem.any_instance.stubs(:import_latest_wise_data).raises(error)
+    wise_item.stubs(:import_latest_wise_data).raises(error)
     sync = Sync.create!(syncable: wise_item)
-    captured = []
 
-    Sentry.stub(:capture_exception, ->(exception, *) { captured << exception }) do
-      sync.perform
+    safe_error = assert_raises(WiseItem::Syncer::SafeSyncError) do
+      WiseItem::Syncer.new(wise_item).perform_sync(sync)
     end
 
-    safe_errors = captured.grep(WiseItem::Syncer::SafeSyncError)
-    assert_equal 1, safe_errors.size
-    assert_nil safe_errors.first.cause
-    assert_equal 1, captured.flat_map { |exception| exception_chain(exception) }.count { |exception| exception.equal?(error) }
-    assert_equal I18n.t("wise_items.syncer.failed"), sync.reload.error
+    assert_nil safe_error.cause
+    assert_equal I18n.t("wise_items.syncer.failed"), safe_error.message
   end
 
   # A failed fetch completed the sync with no error anywhere. It still
@@ -88,15 +84,6 @@ class WiseItem::SyncerTest < ActiveSupport::TestCase
   end
 
   private
-
-    def exception_chain(exception)
-      chain = []
-      while exception
-        chain << exception
-        exception = exception.cause
-      end
-      chain
-    end
 
     def linked_wise_item
       wise_item = wise_items(:one)

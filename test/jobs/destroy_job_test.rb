@@ -70,11 +70,10 @@ class DestroyJobTest < ActiveJob::TestCase
     assert entry.metadata["backtrace"].present?
   end
 
-  test "a failed destroy is also sent to the Rails log and Sentry" do
+  test "a failed destroy is also sent to the Rails log" do
     item = plaid_items(:one)
     item.stubs(:destroy).raises(StandardError, "destroy failed")
     Rails.logger.expects(:error).with(regexp_matches(/DestroyJob failed for PlaidItem #{item.id}: StandardError: destroy failed/)).once
-    Sentry.expects(:capture_exception).with(instance_of(StandardError)).once
 
     DestroyJob.perform_now(item)
   end

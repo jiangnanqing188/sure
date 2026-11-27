@@ -21,10 +21,8 @@ import 'services/api_config.dart';
 import 'services/connectivity_service.dart';
 import 'services/log_service.dart';
 import 'services/preferences_service.dart';
-import 'services/telemetry_service.dart';
 import 'theme/sure_theme.dart';
 import 'l10n/app_localizations.dart';
-import 'package:upgrader/upgrader.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -46,9 +44,7 @@ void main() async {
     );
   }
 
-  await TelemetryService.instance.initialize(
-    appRunner: () => runApp(SureApp(moneyHidden: moneyHidden)),
-  );
+  runApp(SureApp(moneyHidden: moneyHidden));
 }
 
 class SureApp extends StatelessWidget {
@@ -115,7 +111,6 @@ class SureApp extends StatelessWidget {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           debugShowCheckedModeBanner: false,
-          navigatorObservers: TelemetryService.instance.navigatorObservers,
           theme: SureTheme.light,
           darkTheme: SureTheme.dark,
           themeMode: themeProvider.themeMode,
@@ -144,12 +139,6 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
   bool _isLocked = false;
   late final AppLinks _appLinks;
   StreamSubscription<Uri>? _linkSubscription;
-
-  final _upgrader = Upgrader(
-    durationUntilAlertAgain: const Duration(days: 7),
-    countryCode: 'us',
-    messages: _SureUpgraderMessages(),
-  );
 
   @override
   void initState() {
@@ -200,49 +189,29 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
     // Handle deep link that launched the app (cold start)
     _appLinks.getInitialLink().then((uri) {
       if (uri != null) {
-        TelemetryService.instance.addBreadcrumb(
-          'deep_links',
-          'initial_link_received',
-          data: {'recognized': _isSsoCallback(uri)},
-        );
         _handleDeepLink(uri);
       }
-    }).catchError((e, stackTrace) {
+    }).catchError((e) {
       LogService.instance.error(
         'DeepLinks',
         'Initial link failed with ${e.runtimeType}',
       );
-      unawaited(TelemetryService.instance.captureHandledException(
-        e,
-        stackTrace,
-        operation: 'deep_links.initial_link',
-      ));
     });
 
     // Listen for deep links while app is running
     _linkSubscription = _appLinks.uriLinkStream.listen(
       (uri) => _handleDeepLink(uri),
-      onError: (e, stackTrace) {
+      onError: (e) {
         LogService.instance.error(
           'DeepLinks',
           'Link stream failed with ${e.runtimeType}',
         );
-        unawaited(TelemetryService.instance.captureHandledException(
-          e,
-          stackTrace,
-          operation: 'deep_links.stream',
-        ));
       },
     );
   }
 
   void _handleDeepLink(Uri uri) {
     final isSsoCallback = _isSsoCallback(uri);
-    TelemetryService.instance.addBreadcrumb(
-      'deep_links',
-      'link_received',
-      data: {'recognized': isSsoCallback},
-    );
 
     if (isSsoCallback) {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -254,16 +223,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
       uri.scheme == 'sureapp' && uri.host == 'oauth';
 
   Future<void> _checkBackendConfig() async {
-    final hasUrl = await TelemetryService.instance.traceAsync(
-      'app.backend_config_check',
-      'Backend configuration check',
-      ApiConfig.initialize,
-    );
-    TelemetryService.instance.addBreadcrumb(
-      'app',
-      'backend_config_checked',
-      data: {'configured': hasUrl},
-    );
+    final hasUrl = await ApiConfig.initialize();
     if (mounted) {
       setState(() {
         _hasBackendUrl = hasUrl;
@@ -308,11 +268,7 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
         if (authProvider.isAuthenticated) {
           return Stack(
             children: [
-              UpgradeAlert(
-                upgrader: _upgrader,
-                showIgnore: false,
-                child: const MainNavigationScreen(),
-              ),
+              const MainNavigationScreen(),
               if (_isLocked)
                 BiometricLockScreen(
                   onUnlocked: _onUnlocked,
@@ -337,24 +293,4 @@ class _AppWrapperState extends State<AppWrapper> with WidgetsBindingObserver {
       },
     );
   }
-}
-
-class _SureUpgraderMessages extends UpgraderMessages {
-  @override
-  String get title => 'Update available';
-
-  @override
-  String get body =>
-      '{{appName}} {{currentAppStoreVersion}} is now available — '
-      'you have {{currentInstalledVersion}}.\n\n'
-      "What's new? Check the store for release notes.";
-
-  @override
-  String get buttonTitleUpdate => 'Update now';
-
-  @override
-  String get buttonTitleLater => 'Later';
-
-  @override
-  String get releaseNotes => '';
 }

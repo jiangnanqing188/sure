@@ -37,13 +37,6 @@ class BrexAccount::Processor
 
       if currency.nil?
         Rails.logger.warn "BrexAccount::Processor - currency parse failed for brex_account #{brex_account.id}: #{brex_account.currency.inspect}, defaulting to USD"
-        Sentry.capture_message("BrexAccount currency parse failed", level: :warning) do |scope|
-          scope.set_tags(brex_account_id: brex_account.id)
-          scope.set_context("brex_account", {
-            id: brex_account.id,
-            currency: brex_account.currency
-          })
-        end
         currency = "USD"
       end
 
@@ -67,12 +60,7 @@ class BrexAccount::Processor
       report_exception(e, "transactions")
     end
 
-    def report_exception(error, context)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(
-          brex_account_id: brex_account.id,
-          context: context
-        )
-      end
+    def report_exception(_error, _context)
+      # Error already logged locally by caller.
     end
 end

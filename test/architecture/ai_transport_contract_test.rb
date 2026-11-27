@@ -255,7 +255,7 @@ class AiTransportContractTest < ActiveSupport::TestCase
   # RubyLLM hides internal helpers from its documented API between releases (RubyLLM #1438). These are
   # the public methods Sure relies on; an upgrade that drops one fails here, not in production.
   test "the RubyLLM surface Sure uses is still public" do
-    { RubyLLM => %i[context workflow with_usage_owner], RubyLLM::OpenTelemetry => %i[enable] }.each do |owner, methods|
+    { RubyLLM => %i[context workflow with_usage_owner] }.each do |owner, methods|
       methods.each { assert owner.respond_to?(_1), "RubyLLM.#{_1}" }
     end
     { RubyLLM::Context => %i[chat embed], RubyLLM::Chat => %i[generate add_message with_headers with_max_output_tokens with_tools],

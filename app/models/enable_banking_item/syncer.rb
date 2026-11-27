@@ -115,7 +115,6 @@ class EnableBankingItem::Syncer
       queue_sync_for_late_full_history_request
     rescue => e
       Rails.logger.error("Error queueing the follow-up sync for EnableBankingItem (#{enable_banking_item.id}): #{e.message}")
-      Sentry.capture_exception(e)
     end
   end
 

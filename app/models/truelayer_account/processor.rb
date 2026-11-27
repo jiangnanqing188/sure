@@ -88,9 +88,7 @@ class TruelayerAccount::Processor
     end
 
     def report_exception(error)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(truelayer_account_id: truelayer_account.id)
-      end
+      Rails.logger.error "TruelayerAccount::Processor - error for truelayer_account #{truelayer_account.id}: #{error.class} - #{error.message}"
     end
 
     def log_invalid_currency(currency_value)

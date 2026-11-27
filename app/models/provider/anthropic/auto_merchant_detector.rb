@@ -4,24 +4,17 @@ class Provider::Anthropic::AutoMerchantDetector
 
   TOOL_NAME = "report_merchants".freeze
 
-  attr_reader :client, :model, :transactions, :user_merchants, :langfuse_trace, :family
+  attr_reader :client, :model, :transactions, :user_merchants, :family
 
-  def initialize(client, model:, transactions: [], user_merchants: [], langfuse_trace: nil, family: nil)
+  def initialize(client, model:, transactions: [], user_merchants: [], family: nil)
     @client = client
     @model = model
     @transactions = transactions
     @user_merchants = user_merchants
-    @langfuse_trace = langfuse_trace
     @family = family
   end
 
   def auto_detect_merchants
-    span = langfuse_trace&.generation(name: "auto_detect_merchants_api_call", model: model, input: {
-      model: model,
-      transactions: transactions,
-      user_merchants: user_merchants
-    })
-
     response = create_structured_message(
       tool_name: TOOL_NAME,
       operation: "auto_detect_merchants",
@@ -41,10 +34,8 @@ class Provider::Anthropic::AutoMerchantDetector
       merchant_count: user_merchants.size
     })
 
-    span&.end(output: result.map(&:to_h), usage: usage_hash(response.usage))
     result
   rescue => e
-    span&.end(output: { error: e.message }, level: "ERROR")
     record_usage_error(model, operation: "auto_detect_merchants", error: e, metadata: {
       transaction_count: transactions.size,
       merchant_count: user_merchants.size

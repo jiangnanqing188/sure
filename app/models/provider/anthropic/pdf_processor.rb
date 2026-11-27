@@ -15,13 +15,12 @@ class Provider::Anthropic::PdfProcessor
   REQUEST_ENVELOPE_BYTES = 1 * 1024 * 1024
   MAX_PDF_BYTES = (MAX_REQUEST_BYTES - REQUEST_ENVELOPE_BYTES) * 3 / 4
 
-  attr_reader :client, :model, :pdf_content, :langfuse_trace, :family
+  attr_reader :client, :model, :pdf_content, :family
 
-  def initialize(client, model:, pdf_content:, langfuse_trace: nil, family: nil)
+  def initialize(client, model:, pdf_content:, family: nil)
     @client = client
     @model = model
     @pdf_content = pdf_content
-    @langfuse_trace = langfuse_trace
     @family = family
   end
 
@@ -31,11 +30,6 @@ class Provider::Anthropic::PdfProcessor
       raise Provider::Anthropic::Error,
             "PDF is too large (#{pdf_content.bytesize} bytes); base64-encoded it would exceed Anthropic's 32 MB request limit"
     end
-
-    span = langfuse_trace&.generation(name: "process_pdf_api_call", model: model, input: {
-      model: model,
-      pdf_size: pdf_content&.bytesize
-    })
 
     response = create_structured_message(
       tool_name: TOOL_NAME,
@@ -53,10 +47,8 @@ class Provider::Anthropic::PdfProcessor
 
     record_usage(model, response.usage, operation: "process_pdf", metadata: { pdf_size: pdf_content.bytesize })
 
-    span&.end(output: result.to_h, usage: usage_hash(response.usage))
     result
   rescue => e
-    span&.end(output: { error: e.message, error_detail: safe_error_detail(e) }, level: "ERROR")
     record_usage_error(model, operation: "process_pdf", error: e, metadata: { pdf_size: pdf_content&.bytesize })
     raise
   end

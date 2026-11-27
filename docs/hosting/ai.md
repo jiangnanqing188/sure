@@ -1020,102 +1020,6 @@ Before resetting the cache, consider:
 - Reset cache only when necessary
 - Consider using local LLMs for bulk re-processing
 
-## Observability with Langfuse
-
-Sure includes built-in support for [Langfuse](https://langfuse.com/), an open-source LLM observability platform.
-
-### What is Langfuse?
-
-Langfuse helps you:
-- Track all LLM requests and responses
-- Monitor costs per request
-- Measure response latency
-- Debug failed requests
-- Analyze usage patterns
-- Optimize prompts based on real data
-
-### Setup
-
-1. Create a free account at [Langfuse Cloud](https://cloud.langfuse.com/) or [self-host Langfuse](https://langfuse.com/docs/deployment/self-host)
-
-2. Get your API keys from the Langfuse dashboard
-
-3. Configure Sure:
-   ```bash
-   LANGFUSE_PUBLIC_KEY=pk-lf-...
-   LANGFUSE_SECRET_KEY=sk-lf-...
-   LANGFUSE_HOST=https://cloud.langfuse.com  # or your self-hosted URL
-   ```
-
-4. Restart Sure
-
-Sure sends completed observations through Langfuse's v4 OpenTelemetry ingestion path. Existing keys and host settings still apply. See the [Langfuse migration and validation notes](langfuse.md#langfuse-v4) before upgrading an existing project.
-
-All LLM operations will now be logged to Langfuse, including:
-- Chat messages and responses
-- Auto-categorization requests
-- Merchant detection
-- Token usage and costs
-- Response times
-
-### Langfuse Features in Sure
-
-- **Automatic tracing:** Every LLM call is automatically traced
-- **Session tracking:** Chat sessions are tracked with a unique session ID
-- **User anonymization:** User IDs are hashed before sending to Langfuse
-- **Cost tracking:** Token usage is logged for cost analysis
-- **Error tracking:** Failed requests are logged with error details
-
-### Viewing Traces
-
-1. Go to your Langfuse dashboard
-2. Navigate to **Traces**
-3. You'll see traces for:
-   - `openai.chat_response` - Chat assistant interactions
-   - `openai.auto_categorize` - Transaction categorization
-   - `openai.auto_detect_merchants` - Merchant detection
-
-### Privacy Considerations
-
-**What's sent to Langfuse:**
-- Prompts and responses
-- Model names
-- Token counts
-- Timestamps
-- Session IDs
-- Hashed user IDs (not actual user data)
-
-**What's NOT sent:**
-- User email addresses
-- User names
-- Unhashed user IDs
-- Account credentials
-
-**For maximum privacy:** Self-host Langfuse on your own infrastructure.
-
-### Tracing modes: content or metadata
-
-AI calls made through Sure's AI transports are traced in one of two modes, never both. Health
-probes aren't traced in either: they carry no family data and run each time an admin opens the
-health page. The mode follows the variables you already set:
-
-| You set | Mode | What leaves the server |
-|---|---|---|
-| `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` | `content` | Prompts, outputs, token usage, the model and endpoint, and Sure's error class |
-| Only `OTLP_ENDPOINT` (and `OTLP_HEADERS` for authentication) | `metadata` | Model, settings, finish reason, token counts and latency, as OpenTelemetry spans to any OTLP backend (Langfuse, Tempo, Jaeger, OpenObserve). No prompts, tool results or answers |
-| Both | `content`, with a warning in the log | As `content` |
-| Neither | off | Nothing |
-
-```bash
-# metadata mode: cost and latency without sending financial data to a tracing backend
-OTLP_ENDPOINT=https://otel.example.com/v1/traces
-OTLP_HEADERS=Authorization=Basic%20${OTLP_BASIC_AUTH}
-```
-
-`OTLP_HEADERS` uses the OpenTelemetry form, `key=value` pairs separated by commas, with values
-URL-encoded. In `metadata` mode traces lose the endpoint name, Sure's error class and errors
-raised before a request is sent.
-
 ### Usage: one row per request, shown per call
 
 The LLM usage page shows one row per AI call. A call that took several requests (a retried
@@ -1151,15 +1055,6 @@ Test your AI configuration:
    - Responses are relevant
    - Function calls work (you should see "Analyzing your data..." briefly)
    - Numbers match your actual data
-
-### Automated Evaluation
-
-Sure doesn't currently include automated evals, but you can build them using Langfuse:
-
-1. **Collect baseline responses:** Run test prompts and save responses
-2. **Create evaluation dataset:** Use Langfuse datasets feature
-3. **Run evaluations:** Test new models/prompts against the dataset
-4. **Compare results:** Use Langfuse's comparison tools
 
 ### Benchmarking Models
 
@@ -1296,9 +1191,8 @@ and GPT-4o mini is $0.15 / $0.60.
 
 **Optimization tips:**
 1. Use `gpt-4o-mini` for categorization
-2. Use Langfuse to identify expensive prompts
-3. Cache results when possible
-4. Consider local LLMs for high-volume operations
+2. Cache results when possible
+3. Consider local LLMs for high-volume operations
 
 ### Local Costs
 
@@ -1518,9 +1412,8 @@ Restart `web` and `worker` after changing the environment variables, and make su
 **Symptom:** Unexpected bills from cloud provider
 
 **Analysis:**
-1. Check Langfuse for usage patterns
-2. Look for unusually long conversations
-3. Check if you're using an expensive model
+1. Look for unusually long conversations
+2. Check if you're using an expensive model
 
 **Optimization:**
 1. Switch to cheaper model for categorization
@@ -1974,7 +1867,6 @@ Upgrading: deployments that set only the URL and token keep working. When no age
 - [OpenAI Documentation](https://platform.openai.com/docs)
 - [Ollama Documentation](https://github.com/ollama/ollama)
 - [OpenRouter Documentation](https://openrouter.ai/docs)
-- [Langfuse Documentation](https://langfuse.com/docs)
 - [Sure GitHub Repository](https://github.com/we-promise/sure)
 
 ## Support

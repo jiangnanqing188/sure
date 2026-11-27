@@ -274,7 +274,6 @@ class WiseAccount::Transactions::Processor
     rescue StandardError => e
       # The rows are booked by now; a failed clean-up only waits for the next sync.
       Rails.logger.error "WiseAccount::Transactions::Processor - Stale entry clean-up failed for wise_account #{wise_account.id}: #{e.class} - #{e.message}"
-      Sentry.capture_exception(e) { |scope| scope.set_tags(wise_account_id: wise_account.id) }
       { destroyed: destroyed.size, kept: 0 }
     end
 

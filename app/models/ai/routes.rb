@@ -3,7 +3,7 @@
 # goes through review and the architecture tests and can't be changed at runtime.
 #
 # Feature keys are permanent once released: they appear in config files, `llm_usages.operation`,
-# consent records, Langfuse trace names and i18n keys. Every `sends:` key and every consent key
+# consent records and i18n keys. Every `sends:` key and every consent key
 # has a description in config/locales/models/ai/en.yml (test/architecture/ai_routing_matrix_test).
 module Ai::Routes
   MATRIX = {

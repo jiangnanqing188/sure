@@ -123,7 +123,7 @@ class EnableBankingItem::SyncerTest < ActiveSupport::TestCase
     EnableBankingItem.where(id: @item.id).update_all(full_history_fetch_requested_at: 2.minutes.ago)
     error = StandardError.new("redis down")
     EnableBankingItem.any_instance.stubs(:sync_later).raises(error)
-    Sentry.expects(:capture_exception).with(error)
+    Rails.logger.expects(:error).with(regexp_matches(/Error queueing the follow-up sync/)).once
 
     assert_nothing_raised { item_sync.finalize_if_all_children_finalized }
 

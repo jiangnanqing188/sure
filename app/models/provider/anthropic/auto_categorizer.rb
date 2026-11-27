@@ -4,24 +4,17 @@ class Provider::Anthropic::AutoCategorizer
 
   TOOL_NAME = "report_categorizations".freeze
 
-  attr_reader :client, :model, :transactions, :user_categories, :langfuse_trace, :family
+  attr_reader :client, :model, :transactions, :user_categories, :family
 
-  def initialize(client, model:, transactions: [], user_categories: [], langfuse_trace: nil, family: nil)
+  def initialize(client, model:, transactions: [], user_categories: [], family: nil)
     @client = client
     @model = model
     @transactions = transactions
     @user_categories = user_categories
-    @langfuse_trace = langfuse_trace
     @family = family
   end
 
   def auto_categorize
-    span = langfuse_trace&.generation(name: "auto_categorize_api_call", model: model, input: {
-      model: model,
-      transactions: transactions,
-      user_categories: user_categories
-    })
-
     response = create_structured_message(
       tool_name: TOOL_NAME,
       operation: "auto_categorize",
@@ -41,10 +34,8 @@ class Provider::Anthropic::AutoCategorizer
       category_count: user_categories.size
     })
 
-    span&.end(output: result.map(&:to_h), usage: usage_hash(response.usage))
     result
   rescue => e
-    span&.end(output: { error: e.message }, level: "ERROR")
     record_usage_error(model, operation: "auto_categorize", error: e, metadata: {
       transaction_count: transactions.size,
       category_count: user_categories.size

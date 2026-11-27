@@ -48,24 +48,8 @@ class AkahuAccount::Processor
       { success: false, failed: 1, errors: [ { error: I18n.t("akahu_item.errors.account_processing_failed") } ] }
     end
 
-    def report_exception(error, context)
-      safe_error = SanitizedProcessingError.new("Akahu account processing failed")
-
-      Sentry.capture_exception(safe_error) do |scope|
-        scope.set_tags(
-          akahu_account_id: akahu_account.id,
-          context: context,
-          error_class: error.class.name
-        )
-        scope.set_context(
-          "akahu_account_processor",
-          {
-            akahu_account_id: akahu_account.id,
-            context: context,
-            error_class: error.class.name
-          }
-        )
-      end
+    def report_exception(_error, _context)
+      # Error already logged locally by caller.
     end
 
     def log_invalid_currency(currency_value)

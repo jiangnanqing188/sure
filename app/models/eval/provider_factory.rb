@@ -6,14 +6,12 @@
 # registry answers "what is this install configured to use"; this answers "what
 # is this particular run measuring".
 #
-# Both Eval::Runners::Base and Eval::Langfuse::ExperimentRunner call this. They
-# previously carried their own copies, so adding a provider meant two edits with
-# no failure signal if you made only one.
+# Eval::Runners::Base calls this to build the configured provider for an eval run.
 class Eval::ProviderFactory
   Error = Class.new(StandardError)
 
-  # config arrives as jsonb (string keys) from Eval::Run and as a plain hash
-  # from ExperimentRunner, so it is normalized rather than trusted either way.
+  # config arrives as jsonb (string keys) from Eval::Run, so it is normalized
+  # rather than trusted either way.
   def self.build(provider:, model:, config: {})
     new(provider: provider, model: model, config: config).build
   end

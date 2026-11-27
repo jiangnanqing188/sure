@@ -4,25 +4,18 @@ class Provider::Anthropic::BillSetupSuggester
 
   TOOL_NAME = "report_bill_setup".freeze
 
-  attr_reader :client, :model, :charges, :categories, :current_config, :langfuse_trace, :family
+  attr_reader :client, :model, :charges, :categories, :current_config, :family
 
-  def initialize(client, model:, charges: [], categories: [], current_config: nil, langfuse_trace: nil, family: nil)
+  def initialize(client, model:, charges: [], categories: [], current_config: nil, family: nil)
     @client = client
     @model = model
     @charges = charges
     @categories = categories
     @current_config = current_config
-    @langfuse_trace = langfuse_trace
     @family = family
   end
 
   def suggest
-    span = langfuse_trace&.generation(name: "suggest_bill_setup_api_call", model: model, input: {
-      model: model,
-      charges: charges,
-      configure_mode: current_config.present?
-    })
-
     response = create_structured_message(
       tool_name: TOOL_NAME,
       operation: "suggest_bill_setup",
@@ -41,10 +34,8 @@ class Provider::Anthropic::BillSetupSuggester
       configure_mode: current_config.present?
     })
 
-    span&.end(output: result.to_h, usage: usage_hash(response.usage))
     result
   rescue => e
-    span&.end(output: { error: e.message }, level: "ERROR")
     record_usage_error(model, operation: "suggest_bill_setup", error: e, metadata: {
       charge_count: charges.size
     })

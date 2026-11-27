@@ -17,21 +17,17 @@ class BrexItem::SyncerTest < ActiveSupport::TestCase
     @syncer.perform_sync(sync)
   end
 
-  test "a failed sync reaches Sentry once, without the safe error carrying it as its cause" do
+  test "a failed sync raises a safe error without carrying the raw error as its cause" do
     error = StandardError.new("raw provider failure")
-    BrexItem.any_instance.stubs(:import_latest_brex_data).raises(error)
-    sync = Sync.create!(syncable: @brex_item)
-    captured = []
+    @brex_item.stubs(:import_latest_brex_data).raises(error)
+    sync = mock_sync(window_start_date: Date.new(2026, 2, 1))
 
-    Sentry.stub(:capture_exception, ->(exception, *) { captured << exception }) do
-      sync.perform
+    safe_error = assert_raises(BrexItem::Syncer::SafeSyncError) do
+      @syncer.perform_sync(sync)
     end
 
-    safe_errors = captured.grep(BrexItem::Syncer::SafeSyncError)
-    assert_equal 1, safe_errors.size
-    assert_nil safe_errors.first.cause
-    assert_equal 1, captured.flat_map { |exception| exception_chain(exception) }.count { |exception| exception.equal?(error) }
-    assert_equal I18n.t("brex_items.syncer.failed"), sync.reload.error
+    assert_nil safe_error.cause
+    assert_equal I18n.t("brex_items.syncer.failed"), safe_error.message
   end
 
   test "records localized setup status text and counts" do
@@ -106,7 +102,6 @@ class BrexItem::SyncerTest < ActiveSupport::TestCase
     sync = mock_sync(window_start_date: Date.new(2026, 2, 1))
     @brex_item.expects(:import_latest_brex_data)
               .raises(Provider::Brex::BrexError.new("raw upstream auth body", :unauthorized, http_status: 401))
-    Sentry.expects(:capture_exception)
 
     error = assert_raises(BrexItem::Syncer::SafeSyncError) do
       @syncer.perform_sync(sync)
@@ -145,15 +140,6 @@ class BrexItem::SyncerTest < ActiveSupport::TestCase
   end
 
   private
-
-    def exception_chain(exception)
-      chain = []
-      while exception
-        chain << exception
-        exception = exception.cause
-      end
-      chain
-    end
 
     def mock_sync(window_start_date:)
       sync = mock("sync")

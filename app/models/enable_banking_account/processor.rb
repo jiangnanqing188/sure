@@ -239,11 +239,6 @@ class EnableBankingAccount::Processor
     end
 
     def report_exception(error, context)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(
-          enable_banking_account_id: enable_banking_account.id,
-          context: context
-        )
-      end
+      Rails.logger.error "EnableBankingAccount::Processor - #{context} error for #{enable_banking_account.id}: #{error.class} - #{error.message}"
     end
 end

@@ -1,6 +1,5 @@
 class Provider::Openai < Provider
   include LlmConcept
-  include LangfuseTraceable
 
   # Subclass so errors caught in this provider are raised as Provider::Openai::Error
   Error = Class.new(Provider::Error)
@@ -228,32 +227,19 @@ class Provider::Openai < Provider
 
       effective_model = model.presence || @default_model
 
-      trace = create_langfuse_trace(
-        name: "openai.auto_categorize",
-        input: { transactions: transactions, user_categories: user_categories }
-      )
-
       batches = slice_for_context(transactions, fixed: user_categories)
 
-      result = batches.flat_map do |batch|
+      batches.flat_map do |batch|
         AutoCategorizer.new(
           client,
           model: effective_model,
           transactions: batch,
           user_categories: user_categories,
           custom_provider: custom_provider?,
-          langfuse_trace: trace,
           family: family,
           json_mode: json_mode
         ).auto_categorize
       end
-
-      finish_langfuse_trace(trace: trace, output: result.map(&:to_h))
-
-      result
-    rescue => error
-      finish_langfuse_trace(trace: trace, output: { error: error.message }, level: "ERROR")
-      raise
     end
   end
 
@@ -261,27 +247,14 @@ class Provider::Openai < Provider
     with_provider_response do
       effective_model = model.presence || @default_model
 
-      trace = create_langfuse_trace(
-        name: "openai.suggest_bill_setup",
-        input: { charges: charges, configure_mode: current_config.present? }
-      )
-
-      result = BillSetupSuggester.new(
+      BillSetupSuggester.new(
         client,
         model: effective_model,
         charges: charges,
         categories: categories,
         current_config: current_config,
-        langfuse_trace: trace,
         family: family
       ).suggest
-
-      finish_langfuse_trace(trace: trace, output: result.to_h)
-
-      result
-    rescue => error
-      finish_langfuse_trace(trace: trace, output: { error: error.message }, level: "ERROR")
-      raise
     end
   end
 
@@ -289,32 +262,19 @@ class Provider::Openai < Provider
     with_provider_response do
       effective_model = model.presence || @default_model
 
-      trace = create_langfuse_trace(
-        name: "openai.auto_detect_merchants",
-        input: { transactions: transactions, user_merchants: user_merchants }
-      )
-
       batches = slice_for_context(transactions, fixed: user_merchants)
 
-      result = batches.flat_map do |batch|
+      batches.flat_map do |batch|
         AutoMerchantDetector.new(
           client,
           model: effective_model,
           transactions: batch,
           user_merchants: user_merchants,
           custom_provider: custom_provider?,
-          langfuse_trace: trace,
           family: family,
           json_mode: json_mode
         ).auto_detect_merchants
       end
-
-      finish_langfuse_trace(trace: trace, output: result.map(&:to_h))
-
-      result
-    rescue => error
-      finish_langfuse_trace(trace: trace, output: { error: error.message }, level: "ERROR")
-      raise
     end
   end
 
@@ -322,31 +282,18 @@ class Provider::Openai < Provider
     with_provider_response do
       effective_model = model.presence || @default_model
 
-      trace = create_langfuse_trace(
-        name: "openai.enhance_provider_merchants",
-        input: { merchants: merchants }
-      )
-
       batches = slice_for_context(merchants)
 
-      result = batches.flat_map do |batch|
+      batches.flat_map do |batch|
         ProviderMerchantEnhancer.new(
           client,
           model: effective_model,
           merchants: batch,
           custom_provider: custom_provider?,
-          langfuse_trace: trace,
           family: family,
           json_mode: json_mode
         ).enhance_merchants
       end
-
-      finish_langfuse_trace(trace: trace, output: result.map(&:to_h))
-
-      result
-    rescue => error
-      finish_langfuse_trace(trace: trace, output: { error: error.message }, level: "ERROR")
-      raise
     end
   end
 
@@ -372,11 +319,6 @@ class Provider::Openai < Provider
       effective_model = model.presence || @default_model
       raise Error, "Model does not support PDF/vision processing: #{effective_model}" unless supports_pdf_processing?(model: effective_model)
 
-      trace = create_langfuse_trace(
-        name: "openai.process_pdf",
-        input: { pdf_size: pdf_content&.bytesize }
-      )
-
       # Reasoning-model completion limits include reasoning; the fallback is a budget reserve.
       response_limit =
         if self.class.native_pdf_completion_limit?(model: effective_model, custom_provider: custom_provider?)
@@ -385,23 +327,15 @@ class Provider::Openai < Provider
           max_response_tokens
         end
 
-      result = PdfProcessor.new(
+      PdfProcessor.new(
         client,
         model: effective_model,
         pdf_content: pdf_content,
         custom_provider: custom_provider?,
-        langfuse_trace: trace,
         family: family,
         max_response_tokens: response_limit,
         json_mode: json_mode
       ).process
-
-      finish_langfuse_trace(trace: trace, output: result.to_h)
-
-      result
-    rescue => error
-      finish_langfuse_trace(trace: trace, output: { error: error.message }, level: "ERROR")
-      raise
     end
   end
 
@@ -409,24 +343,12 @@ class Provider::Openai < Provider
     with_provider_response do
       effective_model = model.presence || @default_model
 
-      trace = create_langfuse_trace(
-        name: "openai.extract_bank_statement",
-        input: { pdf_size: pdf_content&.bytesize }
-      )
-
-      result = BankStatementExtractor.new(
+      BankStatementExtractor.new(
         client: client,
         pdf_content: pdf_content,
         model: effective_model,
         json_mode: json_mode
       ).extract
-
-      finish_langfuse_trace(trace: trace, output: { transaction_count: result[:transactions].size })
-
-      result
-    rescue => error
-      finish_langfuse_trace(trace: trace, output: { error: error.message }, level: "ERROR")
-      raise
     end
   end
 
@@ -563,8 +485,6 @@ class Provider::Openai < Provider
 
         input_payload = chat_config.build_input(prompt: prompt)
 
-        start_time = Time.current
-
         begin
           request_params = {
             model: model,
@@ -595,44 +515,15 @@ class Provider::Openai < Provider
             response = response_chunk.data
             usage = response_chunk.usage
             Rails.logger.debug("Stream response usage: #{usage.inspect}")
-            log_langfuse_generation(
-              name: "chat_response",
-              model: model,
-              input: input_payload,
-              output: response.messages.map(&:output_text).join("\n"),
-              usage: usage,
-              session_id: session_id,
-              user_identifier: user_identifier,
-              start_time: start_time
-            )
             record_llm_usage(family: family, model: model, operation: "chat", usage: usage)
             response
           else
             parsed = ChatParser.new(raw_response).parsed
             Rails.logger.debug("Non-stream raw_response['usage']: #{raw_response['usage'].inspect}")
-            log_langfuse_generation(
-              name: "chat_response",
-              model: model,
-              input: input_payload,
-              output: parsed.messages.map(&:output_text).join("\n"),
-              usage: raw_response["usage"],
-              session_id: session_id,
-              user_identifier: user_identifier,
-              start_time: start_time
-            )
             record_llm_usage(family: family, model: model, operation: "chat", usage: raw_response["usage"])
             parsed
           end
         rescue => e
-          log_langfuse_generation(
-            name: "chat_response",
-            model: model,
-            input: input_payload,
-            error: e,
-            session_id: session_id,
-            user_identifier: user_identifier,
-            start_time: start_time
-          )
           # A failed or incomplete stream still reports the tokens it consumed
           stream_usage = collected_chunks.find { |chunk| chunk.type == "error" }&.usage
           record_llm_usage(family: family, model: model, operation: "chat", usage: stream_usage, error: e)
@@ -675,23 +566,10 @@ class Provider::Openai < Provider
         params[:tool_choice] = "none" if tool_choice == :none && tools.present?
         params[:max_tokens] = explicit_max_response_tokens if explicit_max_response_tokens
 
-        start_time = Time.current
-
         begin
           raw_response = session_client.chat(parameters: params)
 
           parsed = GenericChatParser.new(raw_response).parsed
-
-          log_langfuse_generation(
-            name: "chat_response",
-            model: model,
-            input: messages,
-            output: parsed.messages.map(&:output_text).join("\n"),
-            usage: raw_response["usage"],
-            session_id: session_id,
-            user_identifier: user_identifier,
-            start_time: start_time
-          )
 
           record_llm_usage(family: family, model: model, operation: "chat", usage: raw_response["usage"])
 
@@ -711,15 +589,6 @@ class Provider::Openai < Provider
 
           parsed
         rescue => e
-          log_langfuse_generation(
-            name: "chat_response",
-            model: model,
-            input: messages,
-            error: e,
-            session_id: session_id,
-            user_identifier: user_identifier,
-            start_time: start_time
-          )
           record_llm_usage(family: family, model: model, operation: "chat", error: e)
           raise
         end
@@ -812,42 +681,6 @@ class Provider::Openai < Provider
           }
         }
       end
-    end
-
-    def log_langfuse_generation(name:, model:, input:, output: nil, usage: nil, error: nil, session_id: nil, user_identifier: nil, start_time: nil)
-      return unless langfuse_client
-
-      trace = create_langfuse_trace(
-        name: "openai.#{name}",
-        input: input,
-        session_id: session_id,
-        user_identifier: user_identifier,
-        start_time: start_time
-      )
-
-      generation = trace&.generation(
-        name: name,
-        model: model,
-        input: input,
-        start_time: start_time
-      )
-
-      if error
-        generation&.end(
-          output: { error: error.message, details: error.respond_to?(:details) ? error.details : nil },
-          level: "ERROR"
-        )
-        finish_langfuse_trace(
-          trace: trace,
-          output: { error: error.message },
-          level: "ERROR"
-        )
-      else
-        generation&.end(output: output, usage: usage)
-        finish_langfuse_trace(trace: trace, output: output)
-      end
-    rescue => e
-      Rails.logger.warn("Langfuse logging failed: #{e.message}\n#{e.full_message}")
     end
 
     def extract_token_counts(usage)

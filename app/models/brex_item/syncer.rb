@@ -75,9 +75,6 @@ class BrexItem::Syncer
     safe_message = user_safe_error_message(e)
     Rails.logger.error "BrexItem::Syncer - sync failed for Brex item #{brex_item.id}: #{e.class} - #{e.message}"
     Rails.logger.error Array(e.backtrace).first(10).join("\n")
-    Sentry.capture_exception(e) do |scope|
-      scope.set_tags(brex_item_id: brex_item.id)
-    end
     collect_health_stats(sync, errors: [ { message: safe_message, category: "sync_error" } ])
     # cause: nil keeps the raw error, already reported above, off Sync's own report.
     raise SafeSyncError.new(safe_message), cause: nil

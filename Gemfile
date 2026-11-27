@@ -45,16 +45,6 @@ gem "sidekiq-unique-jobs"
 # Monitoring
 gem "vernier"
 gem "rack-mini-profiler"
-gem "sentry-ruby"
-gem "sentry-rails"
-gem "sentry-sidekiq"
-gem "posthog-rails", "~> 3.26.0", require: false
-gem "logtail-rails"
-if ENV["SKYLIGHT_ENABLED"] == "true"
-  gem "skylight", group: :development, require: false
-else
-  gem "skylight", group: :production
-end
 
 # Active Storage
 gem "aws-sdk-s3", "~> 1.208.0", require: false
@@ -115,8 +105,6 @@ gem "anthropic", "~> 1.0"
 # AI transports (app/models/ai/transport). RubyLLM's API changes between minor releases, so
 # Gemfile.lock holds the version the AI tests run against; a contract test checks the API Sure uses.
 gem "ruby_llm", "~> 2.1"
-gem "opentelemetry-sdk", "~> 1.13"
-gem "opentelemetry-exporter-otlp", "~> 0.36"
 
 group :development, :test do
   gem "debug", platforms: %i[mri mswin mswin64 mingw x64_mingw]

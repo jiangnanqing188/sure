@@ -78,15 +78,10 @@ class CoinstatsAccount::Processor
       report_exception(e, "transactions")
     end
 
-    # Reports errors to Sentry with context tags.
-    # @param error [Exception] The error to report
+    # Logs processing errors with context.
+    # @param error [Exception] The error to log
     # @param context [String] Processing context (e.g., "account", "transactions")
     def report_exception(error, context)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(
-          coinstats_account_id: coinstats_account.id,
-          context: context
-        )
-      end
+      Rails.logger.error "CoinstatsAccount::Processor - #{context} error for #{coinstats_account.id}: #{error.class} - #{error.message}"
     end
 end

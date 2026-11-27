@@ -132,11 +132,6 @@ class LunchflowAccount::Processor
     end
 
     def report_exception(error, context)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(
-          lunchflow_account_id: lunchflow_account.id,
-          context: context
-        )
-      end
+      Rails.logger.error "LunchflowAccount::Processor - #{context} error for #{lunchflow_account.id}: #{error.class} - #{error.message}"
     end
 end

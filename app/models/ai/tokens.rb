@@ -1,6 +1,5 @@
 # Token counts and cost for one request, named after RubyLLM::Tokens, which
-# holds the same counts. `Usage` is taken twice already: installation telemetry
-# (`Usage`) and the `llm_usages` table (`LlmUsage`).
+# holds the same counts (distinct from the `llm_usages` table `LlmUsage`).
 #
 # Counts a provider didn't report stay nil rather than 0, as RubyLLM 2.2 does (RubyLLM #1099, #1126).
 # RubyLLM's `input` excludes cached tokens, unlike the raw APIs, so the prompt's size is

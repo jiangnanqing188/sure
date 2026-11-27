@@ -6,7 +6,7 @@
 #   call id) and `workflow_metadata`.
 #
 # Sure keeps its own copy in fiber storage, which threads and fibers started inside inherit,
-# so `.ai` events and the OpenTelemetry processor never read RubyLLM's internals. RubyLLM
+# so `.ai` events never read RubyLLM's internals. RubyLLM
 # 2.1.1 keeps the workflow in Thread.current, which tool threads don't inherit; 2.2 moves it to
 # fiber storage (RubyLLM #1327).
 module Ai::CallContext
